@@ -96,7 +96,12 @@ jobs:
           check() {
             code=$(curl -s -o body.txt -w '%{http_code}' "$@")
             echo "$code $*"
-            if [ "$code" != 200 ]; then head -c 3000 body.txt; echo; tail -40 server.log; tail -60 apps/api/storage/logs/*.log 2>/dev/null; exit 1; fi
+            if [ "$code" != 200 ]; then
+              # As annotations, so the reason shows on the run page without opening the log.
+              echo "::error title=HTTP $code $*::$(head -c 1500 body.txt | tr '\n' ' ')"
+              echo "::error title=server log::$(grep -v Accepted server.log | grep -v Closing | tail -15 | tr '\n' ' ')"
+              exit 1
+            fi
           }
           check http://127.0.0.1:8123/api/v1/health
           check http://127.0.0.1:8123/
