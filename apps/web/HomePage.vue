@@ -25,7 +25,7 @@ const platforms: Record<Os, { label: string; note: string; file: string; steps: 
     },
     windows: {
         label: 'Windows',
-        note: 'PHP included: unzip and double-click bin\\ommicom.cmd. About 16 MB of RAM, works offline.',
+        note: 'PHP included: unzip and double-click bin\\ommicom.cmd. About 20 MB of RAM, works offline.',
         file: 'ommicom-mail-windows-x64.zip',
         steps: ['Expand-Archive ommicom-mail-windows-x64.zip .', '.\\ommicom-mail\\bin\\ommicom.cmd'],
     },
