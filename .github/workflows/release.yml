@@ -75,7 +75,7 @@ jobs:
           printf '\n---\n\n**Download:** `ommicom-mail.zip` (macOS, Windows) or `ommicom-mail.tar.gz` (Linux), then run `bin/ommicom`. Needs PHP 8.3+.\n' >> build/NOTES.md
           test -s build/NOTES.md && cat build/NOTES.md
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: Ommicom Mail ${{ github.ref_name }}
           body_path: build/NOTES.md
