@@ -45,7 +45,7 @@ php artisan vendor:publish --tag=mail-builder-assets
 
 ## Templates
 
-The **Templates** tab has 11 ready-made emails (onboarding, newsletter, promotion, transactional, lifecycle and events) and your own saved templates. Applying one replaces the blocks; Undo brings yours back.
+The **Templates** tab has 36 ready-made emails in 16 categories (onboarding, newsletter, promotion, transactional, lifecycle, events, e-commerce, SaaS, education, food and drink, travel, real estate, health, non-profit, seasonal and internal), with category filters and your own saved templates. Applying one replaces the blocks; Undo brings yours back.
 
 - **Save as template** stores the current email with a name, category and description.
 - Each saved template can be applied, **updated** with the current email, renamed, duplicated, exported as JSON or deleted.

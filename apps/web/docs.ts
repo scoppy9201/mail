@@ -23,6 +23,8 @@ import sdkReact from '../../docs/guide/sdk-react.md';
 import sdkDotnet from '../../docs/guide/sdk-dotnet.md';
 import sdkPhp from '../../docs/guide/sdk-php.md';
 import security from '../../docs/guide/security.md';
+import embedding from '../../docs/guide/embedding.md';
+import performance from '../../docs/guide/performance.md';
 import testing from '../../docs/guide/testing.md';
 
 export interface DocPage { slug: string; title: string; description: string; group: string; source: string }
@@ -36,6 +38,7 @@ const groups: [string, [string, string, string, string][]][] = [
         ['install', 'Install', 'Every way to set up Ommicom Mail, on each OS.', install],
         ['configuration', 'Configuration', 'Defaults every email uses.', configuration],
         ['self-hosting', 'Self-hosting the API', 'Run the REST API for other stacks.', selfHosting],
+        ['performance', 'Performance and offline', 'Low memory, caching, load limits, no internet.', performance],
         ['upgrading', 'Upgrading', 'Move between major versions.', upgrading],
     ]],
     ['Build emails', [
@@ -48,6 +51,7 @@ const groups: [string, [string, string, string, string][]][] = [
     ]],
     ['Editor', [
         ['editor', 'Drag-and-drop editor', 'The <ommicom-mail-editor> web component.', editor],
+        ['embedding', 'Embed anywhere', 'iframe, embed.js or the web component.', embedding],
         ['slot-schema', 'Slot schema', 'How editors learn the blocks and fields.', slotSchema],
         ['filament', 'Filament builder', 'Blocks in a Filament form.', filament],
         ['filament-field', 'Filament editor field', 'The editor inside Filament.', filamentField],
