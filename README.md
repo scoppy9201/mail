@@ -12,7 +12,7 @@
 [![Laravel 12 | 13](https://img.shields.io/badge/laravel-12%20%7C%2013-ff2d20?style=flat-square)](composer.json)
 [![API, web & SDKs](https://img.shields.io/github/actions/workflow/status/scoppy9201/mail/sdks.yml?style=flat-square&label=build)](https://github.com/scoppy9201/mail/actions)
 
-[Tải về](https://github.com/scoppy9201/mail/releases/latest) · [Tài liệu](docs/guide) · [REST API](docs/guide/rest-api.md) · [Changelog](CHANGELOG.md) · [Lộ trình](ROADMAP.md)
+[Tải về](https://github.com/scoppy9201/mail/releases/latest) · [Tài liệu](docs/guide) · [Nhúng](docs/guide/embedding.md) · [REST API](docs/guide/rest-api.md) · [Changelog](CHANGELOG.md) · [Lộ trình](ROADMAP.md)
 
 </div>
 
@@ -23,26 +23,49 @@
 | | |
 | --- | --- |
 | 🧱 **31 block responsive** | Hero, nội dung, cột, sản phẩm, đếm ngược, feed RSS... tự co về một cột trên điện thoại, giữ bố cục trên Outlook. |
-| 🗂️ **Quản lý template** | 11 mẫu dựng sẵn (chào mừng, newsletter, flash sale, xác nhận đơn hàng, đặt lại mật khẩu, hoá đơn...). Lưu template riêng, đổi tên, nhân bản, tìm kiếm, nhập / xuất JSON. |
+| 🗂️ **Kho template** | 36 mẫu dựng sẵn trong 16 nhóm: thương mại điện tử, SaaS, giáo dục, nhà hàng, du lịch, bất động sản, y tế, phi lợi nhuận, lễ Tết... Lọc theo nhóm, lưu template riêng, đổi tên, nhân bản, tìm kiếm, nhập / xuất JSON. |
 | 🔤 **Biến động** | Merge tag kiểu Liquid: `{{ contact.first_name \| default: "bạn" }}`, kèm filter ngày, tiền tệ, số, viết hoa. |
 | 📱 **Preview responsive** | Chuyển Desktop / Mobile, xem trước tiêu đề và preview text như trong hộp thư. |
 | ✅ **Kiểm tra trước khi gửi** | Audit link hỏng, ảnh thiếu alt, dung lượng, khả năng đọc. |
 | 📤 **Xuất mọi định dạng** | HTML inline CSS, plain text, MJML, AMP for Email, gói ZIP. Nhập lại từ HTML hoặc MJML. |
-| 🔌 **Tích hợp CRM** | REST API `/api/v1` cùng SDK Node.js, React, .NET và PHP. |
-| 🪶 **Nhẹ** | Bản tải về chạy bằng một tiến trình PHP, khoảng 30 MB RAM, không cần Node hay database. |
+| 🔌 **Nhúng vào mọi nơi** | Một thẻ `<iframe>` cho người không biết code; `embed.js` với `Ommicom.mount()` cho dev; web component; REST API `/api/v1` và SDK Node.js, React, .NET, PHP. |
+| 🪶 **Nhẹ, chịu tải tốt** | Một tiến trình PHP khoảng 16–20 MB RAM. OPcache, cache kết quả, gzip, giới hạn tần suất: nhanh hơn khoảng 10 lần so với 1.1. |
+| ✈️ **Không cần mạng, không cần cài** | Bản portable kèm sẵn PHP: giải nén là chạy. Font tự host, service worker, mọi thứ render trên máy bạn. |
 
 ## Bắt đầu nhanh
 
-### 1. Dùng bản tải về (không cần cài gì ngoài PHP)
+### 1. Bản portable (không cần cài gì, không cần mạng)
+
+| Hệ điều hành | Tải về | Chạy |
+| --- | --- | --- |
+| Windows x64 | [`ommicom-mail-windows-x64.zip`](https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail-windows-x64.zip) | giải nén, nhấp đúp `bin\ommicom.cmd` |
+| macOS (Apple silicon) | [`ommicom-mail-macos-arm64.tar.gz`](https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail-macos-arm64.tar.gz) | `./ommicom-mail/bin/ommicom` |
+| macOS (Intel) | [`ommicom-mail-macos-x86_64.tar.gz`](https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail-macos-x86_64.tar.gz) | `./ommicom-mail/bin/ommicom` |
+| Linux x86_64 / ARM64 | [`linux-x86_64`](https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail-linux-x86_64.tar.gz) · [`linux-arm64`](https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail-linux-arm64.tar.gz) | `./ommicom-mail/bin/ommicom` |
 
 ```sh
-# Linux / macOS
-curl -LO https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail.tar.gz
-tar -xzf ommicom-mail.tar.gz && cd ommicom-mail
-./bin/ommicom                 # mở http://127.0.0.1:8000
+curl -fsSL https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail-linux-x86_64.tar.gz | tar xz
+./ommicom-mail/bin/ommicom      # mở http://127.0.0.1:8000
 ```
 
-Windows: tải [`ommicom-mail.zip`](https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail.zip), giải nén rồi chạy `bin\ommicom.cmd`.
+Đã có PHP 8.3+ (Laragon, XAMPP…)? Tải bản nhỏ hơn [`ommicom-mail.zip`](https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail.zip).
+
+### Nhúng vào website / CRM của bạn
+
+```html
+<!-- Người dùng thường: một dòng -->
+<iframe src="http://127.0.0.1:8000/embed" style="width:100%;height:760px;border:0"></iframe>
+
+<!-- Dev: đọc, ghi và xuất email -->
+<div id="mail" style="height:760px"></div>
+<script src="http://127.0.0.1:8000/embed.js"></script>
+<script>
+  const editor = Ommicom.mount('#mail', { value: doc, onChange: save });
+  const { html, text } = await editor.exportHtml();
+</script>
+```
+
+Xem [Embed anywhere](docs/guide/embedding.md) và [Performance and offline](docs/guide/performance.md).
 
 ### 2. Cài vào dự án Laravel
 

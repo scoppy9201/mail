@@ -1,37 +1,54 @@
 # Roadmap
 
-What is planned after 1.0. Order can change; follow progress in the [issues](https://github.com/scoppy9201/mail/issues).
+Each release answers real problems people have with email tools. A release ships only when a whole problem is solved; small fixes go to `main` without a release.
 
-## Phase 1 — Project foundations (1.0.1) ✅
+Follow progress in the [issues](https://github.com/scoppy9201/mail/issues). Suggest a problem with the feature request form.
 
-- Code of conduct, contributing guide, security policy, support page.
-- Issue forms (bug, feature, template) and a pull request template.
-- Dependabot for Composer, npm and GitHub Actions.
-- README rewrite and this roadmap.
+## Done
 
-## Phase 2 — Template management (1.1) ✅
+### 1.0 — "I need emails that look right everywhere"
 
-- Save, rename, update, duplicate and delete your own templates (REST: `/api/v1/templates`, or the browser when there is no server).
-- Template categories, search and thumbnails in the editor.
-- Import and export templates as JSON.
-- More built-in templates: order confirmation, password reset, invoice, re-engagement.
+- 31 responsive blocks that keep their layout in Outlook, Gmail and Apple Mail.
+- Pre-send audit, merge tags, HTML / text / MJML / AMP export, REST API and SDKs.
 
-## Phase 3 — Dynamic content (1.2)
+### 1.1 — "I rebuild the same email every week"
 
-- Merge-tag picker in every text field, with sample data to preview with.
+- Save, update, rename, duplicate, search, import and export your own templates.
+
+### 1.2 — "It is heavy, needs internet, and I can't put it in my own app"
+
+| Problem | Answer |
+| --- | --- |
+| Old laptops and small servers struggle | OPcache, cached answers, gzip, site files without Laravel: about 10× more requests per second, half the memory |
+| One user can overload the server | Rate limit per IP, body size limit, bounded cache |
+| Installing PHP is a hurdle | Portable downloads with PHP included for Windows, macOS and Linux |
+| No internet at the office or on the road | Self-hosted fonts, service worker, everything renders locally |
+| "Our CRM needs an email editor" | `/embed` iframe, `embed.js` with `Ommicom.mount()`, the web component, a plain-form mode |
+| Starting from a blank page | 36 ready-made templates in 16 categories, with filters |
+
+## Next
+
+### 1.3 — "Every email I send is a little different for each person"
+
+- Merge-tag picker in every text field, with sample contacts to preview with.
 - Conditional blocks (`show if contact.plan == "pro"`) and loops over lists such as cart items.
-- Custom variables defined per workspace.
+- Preview as a specific contact; warn about tags with no value.
 
-## Phase 4 — CRM integration (1.3)
+### 1.4 — "Our brand keeps drifting"
 
-- API keys with scopes, stored in the database instead of a single env key.
-- Webhooks when a template is saved or published.
-- Send through SMTP, Amazon SES, Mailgun or Postmark, with a test send from the editor.
-- Publish the SDKs to npm, NuGet and Packagist.
+- Brand kits: colours, fonts, logo and footer saved once, applied to every template.
+- Lock blocks so a template's structure cannot be broken by accident.
+- Dark-mode preview and checks.
 
-## Phase 5 — Collaboration and quality (2.0)
+### 1.5 — "Getting the email out of the tool is manual"
 
-- Version history and restore for each template.
-- Comments on blocks and shared brand kits (colours, fonts, logo).
-- Dark-mode preview and spam / accessibility scores in the audit.
-- Hosted CI for the full Pest matrix.
+- Send a test email from the editor (SMTP, Amazon SES, Mailgun, Postmark).
+- Webhooks when a template is saved, so a CRM picks up the change.
+- Scoped API keys stored on the server, instead of one key in `.env`.
+- SDKs published to npm, NuGet and Packagist.
+
+### 2.0 — "We work on emails as a team"
+
+- Version history with diff and restore.
+- Comments on blocks, review and approve before sending.
+- Roles: who may edit, who may only fill in content.
