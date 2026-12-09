@@ -6,6 +6,21 @@ All notable changes to `ommicom/mail` are recorded here. The format follows [Kee
 
 Nothing yet.
 
+## [1.0.1] - 2026-12-09
+
+Project housekeeping. No code changes to the package, API or editor.
+
+### Added
+
+- Code of conduct, contributing guide, security policy and support page in `.github/`.
+- Issue forms for bug reports, feature requests and template requests, and a pull request template.
+- Dependabot updates for Composer, npm and GitHub Actions.
+- A roadmap of the next releases in `ROADMAP.md`.
+
+### Changed
+
+- Rewrote the README with a feature overview, quick start, badges and SDK table.
+
 ## [1.0.0] - 2026-12-09
 
 The first release of Ommicom Mail: a Laravel package that builds responsive, Outlook-safe emails from blocks, checks them before they go out, and compiles them to HTML. It also ships a REST API, a website with docs and an editor, and SDKs for Node.js, React, .NET and PHP.
@@ -72,5 +87,6 @@ Requires PHP 8.3+ and Laravel 12 or 13.
 - Feed blocks fetch only public addresses. They do not follow redirects, they time out, and they ignore responses over 1 MB.
 - The editor preview runs in a sandboxed iframe and is never sent as an email.
 
-[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/scoppy9201/mail/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/scoppy9201/mail/releases/tag/v1.0.0
