@@ -1,0 +1,1714 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/scoppy9201/mail/skills/ommicom-email/email-document.schema.json",
+  "title": "Ommicom email document",
+  "type": "object",
+  "required": [
+    "slots"
+  ],
+  "properties": {
+    "subject": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "preview_text": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "slots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "title": "Header & Logo",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "header"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "brand_name": {
+                    "type": "string",
+                    "description": "Brand / Company Name"
+                  },
+                  "tagline": {
+                    "type": "string",
+                    "description": "Tagline or Category"
+                  },
+                  "logo_url": {
+                    "type": "string",
+                    "description": "Logo Image URL"
+                  },
+                  "show_date": {
+                    "type": "boolean"
+                  },
+                  "web_view_url": {
+                    "type": "string",
+                    "description": "Web View Link URL"
+                  },
+                  "logo_height": {
+                    "type": "number"
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  },
+                  "text_color": {
+                    "type": "string",
+                    "description": "Text Color"
+                  }
+                },
+                "required": [
+                  "brand_name"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Hero Headline & Banner",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "hero"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Hero Headline"
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "description": "Hero Subtitle / Description"
+                  },
+                  "badge": {
+                    "type": "string",
+                    "description": "Badge Pill (Optional)"
+                  },
+                  "button_style": {
+                    "enum": [
+                      "primary",
+                      "success",
+                      "dark",
+                      "light"
+                    ]
+                  },
+                  "button_text": {
+                    "type": "string",
+                    "description": "Hero CTA Button Text"
+                  },
+                  "button_url": {
+                    "type": "string",
+                    "description": "Hero CTA Destination URL"
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  },
+                  "text_color": {
+                    "type": "string",
+                    "description": "Headline Text Color"
+                  },
+                  "hero_image": {
+                    "type": "string",
+                    "description": "Hero Image URL"
+                  },
+                  "subtext_color": {
+                    "type": "string",
+                    "description": "Subtitle Text Color"
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Text & Content",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "body_text"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "content": {
+                    "type": "string",
+                    "description": "Content Body"
+                  },
+                  "align": {
+                    "enum": [
+                      "left",
+                      "center",
+                      "right"
+                    ]
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  },
+                  "padding_top": {
+                    "type": "number"
+                  },
+                  "padding_bottom": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "content"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Call to Action Button",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "button"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "Button Label"
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "Target URL"
+                  },
+                  "style": {
+                    "enum": [
+                      "primary",
+                      "success",
+                      "dark",
+                      "secondary",
+                      "danger",
+                      "outline"
+                    ]
+                  },
+                  "align": {
+                    "enum": [
+                      "center",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  },
+                  "text_color": {
+                    "type": "string",
+                    "description": "Text Color"
+                  },
+                  "border_color": {
+                    "type": "string",
+                    "description": "Border Color"
+                  },
+                  "border_radius": {
+                    "type": "string",
+                    "description": "Corner Radius"
+                  },
+                  "padding_y": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "text",
+                  "url"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Responsive Image Banner",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "image_banner"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "image_url": {
+                    "type": "string",
+                    "description": "Image URL"
+                  },
+                  "alt_text": {
+                    "type": "string",
+                    "description": "Accessibility Alt Text"
+                  },
+                  "link_url": {
+                    "type": "string",
+                    "description": "Destination Link URL (Optional)"
+                  },
+                  "caption": {
+                    "type": "string",
+                    "description": "Caption Text (Optional)"
+                  },
+                  "border_radius": {
+                    "enum": [
+                      "0px",
+                      "4px",
+                      "8px",
+                      "16px"
+                    ]
+                  },
+                  "full_width": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "image_url",
+                  "alt_text"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "2-Column Card Grid",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "two_column"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "left_title": {
+                    "type": "string",
+                    "description": "Left Column Title"
+                  },
+                  "right_title": {
+                    "type": "string",
+                    "description": "Right Column Title"
+                  },
+                  "left_body": {
+                    "type": "string",
+                    "description": "Left Column Content"
+                  },
+                  "right_body": {
+                    "type": "string",
+                    "description": "Right Column Content"
+                  },
+                  "left_image": {
+                    "type": "string",
+                    "description": "Left Image URL"
+                  },
+                  "right_image": {
+                    "type": "string",
+                    "description": "Right Image URL"
+                  },
+                  "left_button_text": {
+                    "type": "string",
+                    "description": "Left Link Label"
+                  },
+                  "right_button_text": {
+                    "type": "string",
+                    "description": "Right Link Label"
+                  },
+                  "left_button_url": {
+                    "type": "string",
+                    "description": "Left Destination URL"
+                  },
+                  "right_button_url": {
+                    "type": "string",
+                    "description": "Right Destination URL"
+                  },
+                  "reverse_stack_on_mobile": {
+                    "type": "boolean"
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": [
+                  "left_title",
+                  "right_title",
+                  "left_body",
+                  "right_body"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "3-Column Product & Article Grid",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "three_column"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Section Heading"
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "description": "Subtitle"
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "description": "Column Title"
+                        },
+                        "image_url": {
+                          "type": "string",
+                          "description": "Image URL"
+                        },
+                        "description": {
+                          "type": "string",
+                          "description": "Description"
+                        },
+                        "button_text": {
+                          "type": "string",
+                          "description": "CTA Button Text"
+                        },
+                        "button_url": {
+                          "type": "string",
+                          "description": "Target Link"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "4-Column Logo / Partner Wall",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "four_column"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Header Label"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "description": "Brand / Partner Name"
+                        },
+                        "image_url": {
+                          "type": "string",
+                          "description": "Logo Image URL (PNG/SVG/WebP)"
+                        },
+                        "url": {
+                          "type": "string",
+                          "description": "Website Link (Optional)"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Asymmetric Sidebar & Content Split",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "asymmetric_columns"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "ratio": {
+                    "enum": [
+                      "30_70",
+                      "70_30"
+                    ]
+                  },
+                  "left_title": {
+                    "type": "string",
+                    "description": "Left Title"
+                  },
+                  "left_image": {
+                    "type": "string",
+                    "description": "Left Image URL"
+                  },
+                  "left_body": {
+                    "type": "string",
+                    "description": "Left Copy"
+                  },
+                  "left_bg_color": {
+                    "type": "string",
+                    "description": "Left Background Color"
+                  },
+                  "right_title": {
+                    "type": "string",
+                    "description": "Right Title"
+                  },
+                  "right_button_text": {
+                    "type": "string",
+                    "description": "CTA Button Text"
+                  },
+                  "right_button_url": {
+                    "type": "string",
+                    "description": "CTA Button URL"
+                  },
+                  "right_bg_color": {
+                    "type": "string",
+                    "description": "Right Background Color"
+                  },
+                  "right_body": {
+                    "type": "string",
+                    "description": "Right Copy"
+                  }
+                },
+                "required": [
+                  "ratio"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Feature Highlights",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "features"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Features Section Heading"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "icon": {
+                          "type": "string",
+                          "description": "Icon / Emoji"
+                        },
+                        "title": {
+                          "type": "string",
+                          "description": "Item Title"
+                        },
+                        "text": {
+                          "type": "string",
+                          "description": "Description"
+                        }
+                      }
+                    }
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Event Details & RSVP",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "event"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Event Title"
+                  },
+                  "date": {
+                    "type": "string",
+                    "description": "Date"
+                  },
+                  "time": {
+                    "type": "string",
+                    "description": "Time"
+                  },
+                  "location": {
+                    "type": "string",
+                    "description": "Location"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Description"
+                  },
+                  "button_text": {
+                    "type": "string",
+                    "description": "Button Label"
+                  },
+                  "button_url": {
+                    "type": "string",
+                    "description": "Button URL"
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": [
+                  "title",
+                  "date"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Image Gallery Grid",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "gallery"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Gallery Heading"
+                  },
+                  "columns": {
+                    "enum": [
+                      2,
+                      3
+                    ]
+                  },
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "image_url": {
+                          "type": "string",
+                          "description": "Image URL"
+                        },
+                        "alt": {
+                          "type": "string",
+                          "description": "Alt Text"
+                        },
+                        "caption": {
+                          "type": "string",
+                          "description": "Caption"
+                        },
+                        "link_url": {
+                          "type": "string",
+                          "description": "Link URL"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Customer Quote & Testimonial",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "testimonial"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "quote": {
+                    "type": "string",
+                    "description": "Customer Quote"
+                  },
+                  "author": {
+                    "type": "string",
+                    "description": "Author Name"
+                  },
+                  "role": {
+                    "type": "string",
+                    "description": "Job Role / Title"
+                  },
+                  "company": {
+                    "type": "string",
+                    "description": "Company Name"
+                  },
+                  "rating": {
+                    "enum": [
+                      5,
+                      4,
+                      3
+                    ]
+                  },
+                  "avatar_url": {
+                    "type": "string",
+                    "description": "Avatar Image URL"
+                  },
+                  "accent_color": {
+                    "type": "string",
+                    "description": "Accent Color"
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": [
+                  "quote",
+                  "author"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Key Metrics Callout",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "stat_box"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Section Heading (Optional)"
+                  },
+                  "stats": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "string",
+                          "description": "Metric / Number"
+                        },
+                        "label": {
+                          "type": "string",
+                          "description": "Label"
+                        },
+                        "change": {
+                          "type": "string",
+                          "description": "Badge / Pill (Optional)"
+                        }
+                      }
+                    }
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Social Media Links",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "social_links"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "links": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "network": {
+                          "enum": [
+                            "Twitter",
+                            "LinkedIn",
+                            "GitHub",
+                            "YouTube",
+                            "Facebook",
+                            "Website"
+                          ]
+                        },
+                        "url": {
+                          "type": "string",
+                          "description": "Profile URL"
+                        }
+                      }
+                    }
+                  },
+                  "align": {
+                    "enum": [
+                      "center",
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Video Preview Thumbnail",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "video_card"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "video_url": {
+                    "type": "string",
+                    "description": "Video Destination URL (YouTube, Vimeo, Loom)"
+                  },
+                  "thumbnail_url": {
+                    "type": "string",
+                    "description": "Custom Thumbnail Image URL"
+                  },
+                  "badge": {
+                    "type": "string",
+                    "description": "Badge Text"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "Video Title"
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "description": "Video Description / Duration"
+                  },
+                  "border_radius": {
+                    "enum": [
+                      "0px",
+                      "8px",
+                      "12px",
+                      "20px"
+                    ]
+                  }
+                },
+                "required": [
+                  "video_url",
+                  "title"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Pricing & Tier Comparison",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "pricing_grid"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Section Heading"
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "description": "Subtitle"
+                  },
+                  "tiers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "description": "Plan Name"
+                        },
+                        "price": {
+                          "type": "string",
+                          "description": "Price"
+                        },
+                        "frequency": {
+                          "type": "string",
+                          "description": "Billing Frequency"
+                        },
+                        "features": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "button_text": {
+                          "type": "string",
+                          "description": "CTA Button Text"
+                        },
+                        "button_url": {
+                          "type": "string",
+                          "description": "CTA Destination URL"
+                        },
+                        "is_popular": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Product Catalog & Cart Grid",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "product_catalog"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "section_title": {
+                    "type": "string",
+                    "description": "Section Header"
+                  },
+                  "section_subtitle": {
+                    "type": "string",
+                    "description": "Section Subtitle"
+                  },
+                  "columns": {
+                    "enum": [
+                      1,
+                      2,
+                      3
+                    ]
+                  },
+                  "show_badges": {
+                    "type": "boolean"
+                  },
+                  "card_background": {
+                    "type": "string",
+                    "description": "Card Background Color"
+                  },
+                  "card_border": {
+                    "type": "string",
+                    "description": "Card Border Color"
+                  },
+                  "products": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "description": "Product Title"
+                        },
+                        "price": {
+                          "type": "string",
+                          "description": "Current Price"
+                        },
+                        "compare_at_price": {
+                          "type": "string",
+                          "description": "Compare-at / Original Price (Strikethrough)"
+                        },
+                        "savings_badge": {
+                          "type": "string",
+                          "description": "Discount Badge (e.g. Save 30%)"
+                        },
+                        "stock_badge": {
+                          "type": "string",
+                          "description": "Stock Badge (e.g. In Stock / Low Stock)"
+                        },
+                        "image_url": {
+                          "type": "string",
+                          "description": "Product Image URL"
+                        },
+                        "button_text": {
+                          "type": "string",
+                          "description": "Button CTA Label"
+                        },
+                        "button_url": {
+                          "type": "string",
+                          "description": "Checkout / Product URL"
+                        },
+                        "description": {
+                          "type": "string",
+                          "description": "Short Description"
+                        }
+                      }
+                    }
+                  },
+                  "button_background": {
+                    "type": "string",
+                    "description": "Button Background Color"
+                  },
+                  "button_color": {
+                    "type": "string",
+                    "description": "Button Text Color"
+                  }
+                },
+                "required": [
+                  "columns"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Dynamic Product / Content Feed",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "dynamic_feed"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Section Heading"
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "description": "Subtitle"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "description": "Item Title"
+                        },
+                        "price": {
+                          "type": "string",
+                          "description": "Price / Badge"
+                        },
+                        "image_url": {
+                          "type": "string",
+                          "description": "Thumbnail Image URL"
+                        },
+                        "button_url": {
+                          "type": "string",
+                          "description": "Target URL"
+                        },
+                        "button_text": {
+                          "type": "string",
+                          "description": "Button CTA"
+                        },
+                        "description": {
+                          "type": "string",
+                          "description": "Description"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Live Blog & RSS Article Feed",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "rss_feed"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Feed Title"
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "description": "Subtitle"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "description": "Article Title"
+                        },
+                        "published_at": {
+                          "type": "string",
+                          "description": "Published Date"
+                        },
+                        "author": {
+                          "type": "string",
+                          "description": "Author / Source"
+                        },
+                        "url": {
+                          "type": "string",
+                          "description": "Article Link"
+                        },
+                        "summary": {
+                          "type": "string",
+                          "description": "Article Summary"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Accordion / FAQ Cards",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "accordion"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Section Heading"
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "description": "Section Subtitle"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string",
+                          "description": "Question"
+                        },
+                        "answer": {
+                          "type": "string",
+                          "description": "Answer"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Itemized Receipt & Invoice",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "order_receipt"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "order_number": {
+                    "type": "string",
+                    "description": "Order / Reference #"
+                  },
+                  "order_date": {
+                    "type": "string",
+                    "description": "Order Date"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "description": "Currency Symbol"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "item": {
+                          "type": "string",
+                          "description": "Product / Service Name"
+                        },
+                        "qty": {
+                          "type": "number"
+                        },
+                        "unit_price": {
+                          "type": "string",
+                          "description": "Unit Price"
+                        },
+                        "total": {
+                          "type": "string",
+                          "description": "Line Total"
+                        }
+                      }
+                    }
+                  },
+                  "subtotal": {
+                    "type": "string",
+                    "description": "Subtotal Amount"
+                  },
+                  "shipping": {
+                    "type": "string",
+                    "description": "Shipping Fee"
+                  },
+                  "tax": {
+                    "type": "string",
+                    "description": "Tax / VAT"
+                  },
+                  "grand_total": {
+                    "type": "string",
+                    "description": "Grand Total"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "description": "Payment Notes (Optional)"
+                  }
+                },
+                "required": [
+                  "order_number",
+                  "grand_total"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Data & Comparison Table",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "data_table"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Table Heading (Optional)"
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "description": "Table Subtitle (Optional)"
+                  },
+                  "headers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "cells": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Promo Code & Voucher Card",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "coupon_code"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "headline": {
+                    "type": "string",
+                    "description": "Voucher Headline"
+                  },
+                  "discount_badge": {
+                    "type": "string",
+                    "description": "Discount Badge (e.g. 20% OFF)"
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "Promo / Coupon Code"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "description": "Expiration Notice"
+                  },
+                  "button_text": {
+                    "type": "string",
+                    "description": "Redeem CTA Button Text"
+                  },
+                  "button_url": {
+                    "type": "string",
+                    "description": "Redeem CTA URL"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Terms or Description"
+                  },
+                  "card_background": {
+                    "type": "string",
+                    "description": "Voucher Background Color"
+                  },
+                  "border_color": {
+                    "type": "string",
+                    "description": "Dashed Border Color"
+                  },
+                  "code_background": {
+                    "type": "string",
+                    "description": "Code Box Background Color"
+                  }
+                },
+                "required": [
+                  "headline",
+                  "code"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Urgency & Countdown Banner",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "countdown_timer"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "badge": {
+                    "type": "string",
+                    "description": "Urgency Badge"
+                  },
+                  "deadline_text": {
+                    "type": "string",
+                    "description": "Deadline Description"
+                  },
+                  "heading": {
+                    "type": "string",
+                    "description": "Headline"
+                  },
+                  "subtext": {
+                    "type": "string",
+                    "description": "Promotional Subtext"
+                  },
+                  "button_text": {
+                    "type": "string",
+                    "description": "Action Button Label"
+                  },
+                  "button_url": {
+                    "type": "string",
+                    "description": "Action Destination URL"
+                  }
+                },
+                "required": [
+                  "deadline_text",
+                  "heading",
+                  "button_text",
+                  "button_url"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "1-Click NPS / Rating Scale",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "rating_bar"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "description": "Survey Question Prompt"
+                  },
+                  "scale_type": {
+                    "enum": [
+                      "10",
+                      "5"
+                    ]
+                  },
+                  "base_url": {
+                    "type": "string",
+                    "description": "Destination Rating Endpoint / Webhook"
+                  },
+                  "low_label": {
+                    "type": "string",
+                    "description": "Lowest Score Meaning"
+                  },
+                  "high_label": {
+                    "type": "string",
+                    "description": "Highest Score Meaning"
+                  }
+                },
+                "required": [
+                  "question",
+                  "scale_type",
+                  "base_url",
+                  "low_label",
+                  "high_label"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "App Store & Google Play Badges",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "app_badges"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "Section Heading"
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "description": "Subtitle"
+                  },
+                  "app_store_url": {
+                    "type": "string",
+                    "description": "Apple App Store Link URL"
+                  },
+                  "google_play_url": {
+                    "type": "string",
+                    "description": "Google Play Store Link URL"
+                  },
+                  "align": {
+                    "enum": [
+                      "center",
+                      "left"
+                    ]
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Spacer / Divider Line",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "divider"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "height": {
+                    "enum": [
+                      16,
+                      24,
+                      36,
+                      48
+                    ]
+                  },
+                  "show_line": {
+                    "type": "boolean"
+                  },
+                  "line_color": {
+                    "type": "string",
+                    "description": "Line Color"
+                  },
+                  "line_style": {
+                    "enum": [
+                      "solid",
+                      "dashed",
+                      "dotted"
+                    ]
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": []
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Labeled Section Divider",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "labeled_divider"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Divider Center Label / Badge"
+                  },
+                  "badge_bg": {
+                    "type": "string",
+                    "description": "Badge Background Color"
+                  },
+                  "text_color": {
+                    "type": "string",
+                    "description": "Badge Text Color"
+                  },
+                  "line_color": {
+                    "type": "string",
+                    "description": "Divider Line Color"
+                  },
+                  "padding_y": {
+                    "enum": [
+                      16,
+                      24,
+                      36
+                    ]
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": [
+                  "label"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Custom Raw HTML",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "html"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "html": {
+                    "type": "string",
+                    "description": "Raw HTML Code"
+                  },
+                  "bg_color": {
+                    "type": "string",
+                    "description": "Background Color"
+                  }
+                },
+                "required": [
+                  "html"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "title": "Footer & Compliance",
+            "required": [
+              "type",
+              "data"
+            ],
+            "properties": {
+              "type": {
+                "const": "footer"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "company_name": {
+                    "type": "string",
+                    "description": "Legal Entity / Company Name"
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": "Physical Mailing Address"
+                  },
+                  "notice": {
+                    "type": "string",
+                    "description": "Permission Notice"
+                  },
+                  "warning": {
+                    "type": "string",
+                    "description": "Required Notice / Warning"
+                  },
+                  "unsubscribe_url": {
+                    "type": "string",
+                    "description": "Unsubscribe URL / Merge Tag"
+                  },
+                  "preferences_url": {
+                    "type": "string",
+                    "description": "Preferences URL"
+                  },
+                  "copyright_year": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "company_name",
+                  "address",
+                  "unsubscribe_url"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

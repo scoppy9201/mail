@@ -1,0 +1,74 @@
+{
+  "subject": "Welcome to {{company.name}}, {{contact.first_name | default: \"there\"}} 👋",
+  "preview_text": "Your account is ready. Here are three things to try first.",
+  "slots": [
+    {
+      "type": "header",
+      "data": {
+        "brand_name": "{{company.name}}",
+        "tagline": "Getting started"
+      }
+    },
+    {
+      "type": "hero",
+      "data": {
+        "badge": "Welcome aboard",
+        "title": "Hi {{contact.first_name | default: \"there\"}}, you are in.",
+        "subtitle": "Your workspace is ready. It takes about five minutes to send your first campaign.",
+        "button_text": "Open your dashboard",
+        "button_url": "https://example.com/app",
+        "bg_color": "#13210d",
+        "text_color": "#ffffff",
+        "button_style": "success"
+      }
+    },
+    {
+      "type": "features",
+      "data": {
+        "heading": "Three things to try first",
+        "items": [
+          {
+            "icon": "🎨",
+            "title": "Pick a template",
+            "text": "Start from a ready-made email and make it yours."
+          },
+          {
+            "icon": "👥",
+            "title": "Import your contacts",
+            "text": "Upload a CSV or connect your CRM."
+          },
+          {
+            "icon": "🚀",
+            "title": "Send a test",
+            "text": "Check it on your phone before it goes out."
+          }
+        ]
+      }
+    },
+    {
+      "type": "button",
+      "data": {
+        "text": "Take the 2-minute tour",
+        "url": "https://example.com/tour",
+        "style": "outline",
+        "align": "center"
+      }
+    },
+    {
+      "type": "body_text",
+      "data": {
+        "content": "<p>Questions? Just reply to this email. A real person reads every message.</p><p>— The {{company.name}} team</p>",
+        "align": "left"
+      }
+    },
+    {
+      "type": "footer",
+      "data": {
+        "company_name": "{{company.name}}",
+        "address": "{{company.address}}",
+        "unsubscribe_url": "{{unsubscribe_url}}",
+        "preferences_url": "{{preferences_url}}"
+      }
+    }
+  ]
+}

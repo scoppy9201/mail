@@ -1,0 +1,78 @@
+{
+  "subject": "⏰ 48 hours only: {{offer.discount | default: \"30%\"}} off everything",
+  "preview_text": "Your code is inside. Ends Sunday at midnight.",
+  "slots": [
+    {
+      "type": "header",
+      "data": {
+        "brand_name": "{{company.name}}",
+        "tagline": "Members only"
+      }
+    },
+    {
+      "type": "countdown_timer",
+      "data": {
+        "badge": "Flash sale",
+        "heading": "30% off everything",
+        "deadline_text": "Ends Sunday at 23:59",
+        "subtext": "No minimum spend. Free shipping over $50.",
+        "button_text": "Shop the sale",
+        "button_url": "https://example.com/sale"
+      }
+    },
+    {
+      "type": "coupon_code",
+      "data": {
+        "headline": "Your personal code",
+        "discount_badge": "30% OFF",
+        "code": "FLASH30",
+        "expires_at": "Sunday 23:59",
+        "description": "Apply at checkout. One use per customer.",
+        "button_text": "Use my code",
+        "button_url": "https://example.com/sale?code=FLASH30"
+      }
+    },
+    {
+      "type": "product_catalog",
+      "data": {
+        "section_title": "Best sellers",
+        "section_subtitle": "Going fast — grab yours before they are gone.",
+        "columns": "2",
+        "show_badges": true,
+        "products": [
+          {
+            "title": "Everyday Tote",
+            "price": "$42",
+            "compare_at_price": "$60",
+            "savings_badge": "-30%",
+            "stock_badge": "Low stock",
+            "image_url": "https://placehold.co/600x600/fff7ed/7f1d1d?text=Tote",
+            "button_text": "Buy now",
+            "button_url": "https://example.com/p/tote",
+            "description": "Water-resistant canvas."
+          },
+          {
+            "title": "Desk Lamp",
+            "price": "$56",
+            "compare_at_price": "$80",
+            "savings_badge": "-30%",
+            "stock_badge": "",
+            "image_url": "https://placehold.co/600x600/fff7ed/7f1d1d?text=Lamp",
+            "button_text": "Buy now",
+            "button_url": "https://example.com/p/lamp",
+            "description": "Warm, dimmable light."
+          }
+        ]
+      }
+    },
+    {
+      "type": "footer",
+      "data": {
+        "company_name": "{{company.name}}",
+        "address": "{{company.address}}",
+        "unsubscribe_url": "{{unsubscribe_url}}",
+        "preferences_url": "{{preferences_url}}"
+      }
+    }
+  ]
+}

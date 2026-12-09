@@ -1,0 +1,65 @@
+{
+  "subject": "Order {{order.number}} confirmed ✔",
+  "preview_text": "Thanks for your order. Here is your receipt.",
+  "slots": [
+    {
+      "type": "header",
+      "data": {
+        "brand_name": "{{company.name}}",
+        "tagline": "Order confirmation"
+      }
+    },
+    {
+      "type": "body_text",
+      "data": {
+        "content": "<h2>Thanks, {{contact.first_name | default: \"there\"}}!</h2><p>We have your order and are getting it ready. You will get another email when it ships.</p>",
+        "align": "left"
+      }
+    },
+    {
+      "type": "order_receipt",
+      "data": {
+        "order_number": "{{order.number}}",
+        "order_date": "{{order.date}}",
+        "currency": "$",
+        "items": [
+          {
+            "item": "Linen shirt",
+            "qty": 1,
+            "unit_price": "48.00",
+            "total": "48.00"
+          },
+          {
+            "item": "Canvas tote",
+            "qty": 2,
+            "unit_price": "15.00",
+            "total": "30.00"
+          }
+        ],
+        "subtotal": "78.00",
+        "shipping": "5.00",
+        "tax": "6.24",
+        "grand_total": "89.24",
+        "notes": "Estimated delivery: 3–5 working days."
+      }
+    },
+    {
+      "type": "button",
+      "data": {
+        "text": "Track your order",
+        "url": "https://example.com/orders",
+        "style": "primary",
+        "align": "center"
+      }
+    },
+    {
+      "type": "footer",
+      "data": {
+        "company_name": "{{company.name}}",
+        "address": "{{company.address}}",
+        "unsubscribe_url": "{{unsubscribe_url}}",
+        "preferences_url": "{{preferences_url}}"
+      }
+    }
+  ]
+}
