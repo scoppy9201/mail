@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
 use InvalidArgumentException;
-use Odden\MailBuilder\Exceptions\InvalidMergeTagStructureException;
-use Odden\MailBuilder\Support\BlockMergeTags;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Exceptions\InvalidMergeTagStructureException;
+use Ommicom\MailBuilder\Support\BlockMergeTags;
+use Ommicom\MailBuilder\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class BlockMergeTagValidationTest extends TestCase

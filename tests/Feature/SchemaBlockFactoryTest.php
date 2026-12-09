@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Feature;
+namespace Ommicom\MailBuilder\Tests\Feature;
 
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Fieldset;
 use Illuminate\Support\Str;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Filament\Components\EmailSlotBuilder;
-use Odden\MailBuilder\Schema\SlotField;
-use Odden\MailBuilder\Schema\SlotRegistry;
-use Odden\MailBuilder\Schema\SlotSchemaRegistry;
-use Odden\MailBuilder\Tests\Support\IconSlot;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Filament\Components\EmailSlotBuilder;
+use Ommicom\MailBuilder\Schema\SlotField;
+use Ommicom\MailBuilder\Schema\SlotRegistry;
+use Ommicom\MailBuilder\Schema\SlotSchemaRegistry;
+use Ommicom\MailBuilder\Tests\Support\IconSlot;
+use Ommicom\MailBuilder\Tests\TestCase;
 use ReflectionProperty;
 
 class SchemaBlockFactoryTest extends TestCase

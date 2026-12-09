@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Route;
+use Ommicom\Api\Http\Controllers\V1\AuditController;
+use Ommicom\Api\Http\Controllers\V1\HealthController;
+use Ommicom\Api\Http\Controllers\V1\PreviewController;
+use Ommicom\Api\Http\Controllers\V1\RenderController;
+use Ommicom\Api\Http\Controllers\V1\SlotController;
+use Ommicom\Api\Http\Middleware\RequireApiKey;
+
+/*
+| Ommicom Mail REST API, mounted at /api/v1. Stateless JSON, no CSRF.
+|
+|   GET  /api/v1/health     server status
+|   GET  /api/v1/slots      block types and their fields
+|   POST /api/v1/previews   editor preview (with slot markers)
+|   POST /api/v1/renders    final email HTML (+ plain text)
+|   POST /api/v1/audits     pre-send audit report
+*/
+
+Route::prefix('v1')->name('v1.')->group(function (): void {
+    Route::get('health', HealthController::class)->name('health');
+    Route::get('slots', [SlotController::class, 'index'])->name('slots.index');
+    Route::post('previews', [PreviewController::class, 'store'])->name('previews.store');
+
+    Route::middleware(RequireApiKey::class)->group(function (): void {
+        Route::post('renders', [RenderController::class, 'store'])->name('renders.store');
+        Route::post('audits', [AuditController::class, 'store'])->name('audits.store');
+    });
+});

@@ -1,5 +1,5 @@
 @php
-    use Odden\MailBuilder\Enums\ButtonStyle;
+    use Ommicom\MailBuilder\Enums\ButtonStyle;
 
     $text = $data['button_text'] ?? $data['text'] ?? 'Click Here';
     $url = $data['button_url'] ?? $data['url'] ?? '#';

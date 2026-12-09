@@ -1,0 +1,14 @@
+{
+    "name": "ommicom-mail-builder",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "npm run build && node serve.mjs",
+        "build": "tsc -p tsconfig.json && node build.mjs"
+    },
+    "devDependencies": {
+        "esbuild": "0.25.12",
+        "typescript": "5.9.3",
+        "vue": "3.5.47"
+    }
+}

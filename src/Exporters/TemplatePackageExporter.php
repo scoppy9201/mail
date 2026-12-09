@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Exporters;
+namespace Ommicom\MailBuilder\Exporters;
 
-use Odden\MailBuilder\Support\HtmlUrlScrubber;
-use Odden\MailBuilder\Support\RawHtmlSanitizer;
-use Odden\MailBuilder\Support\SafeColor;
-use Odden\MailBuilder\Support\SafeUrl;
+use Ommicom\MailBuilder\Support\HtmlUrlScrubber;
+use Ommicom\MailBuilder\Support\RawHtmlSanitizer;
+use Ommicom\MailBuilder\Support\SafeColor;
+use Ommicom\MailBuilder\Support\SafeUrl;
 use ZipArchive;
 
 class TemplatePackageExporter
@@ -136,7 +136,7 @@ MJML;
         $readme = <<<README
 # {$templateName} - Email Export Package
 
-This standalone package was compiled and exported with Odden Mail Builder.
+This standalone package was compiled and exported with Ommicom Mail Builder.
 
 ## Contents
 - `index.html`: Fully inlined, Outlook VML-compatible, responsive HTML email.

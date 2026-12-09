@@ -1,5 +1,5 @@
 {
-    "name": "getodden/mail",
+    "name": "ommicom/mail",
     "description": "Responsive, slot-based email builder and compiler for Laravel: modular blocks, MJML/HTML import, merge tags, AMP, plain-text fallback, and pre-send audits.",
     "type": "library",
     "license": "MIT",
@@ -12,15 +12,15 @@
         "amp-email",
         "filament"
     ],
-    "homepage": "https://odden.io",
+    "homepage": "https://github.com/ommicom/mail",
     "support": {
-        "issues": "https://github.com/getodden/mail/issues",
-        "source": "https://github.com/getodden/mail"
+        "issues": "https://github.com/ommicom/mail/issues",
+        "source": "https://github.com/ommicom/mail"
     },
     "authors": [
         {
-            "name": "CaskStack, LLC",
-            "homepage": "https://odden.io"
+            "name": "Ommicom",
+            "homepage": "https://github.com/ommicom/mail"
         }
     ],
     "require": {
@@ -46,12 +46,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Odden\\MailBuilder\\": "src/"
+            "Ommicom\\MailBuilder\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Odden\\MailBuilder\\Tests\\": "tests/"
+            "Ommicom\\MailBuilder\\Tests\\": "tests/"
         }
     },
     "scripts": {
@@ -63,7 +63,7 @@
     "extra": {
         "laravel": {
             "providers": [
-                "Odden\\MailBuilder\\MailBuilderServiceProvider"
+                "Ommicom\\MailBuilder\\MailBuilderServiceProvider"
             ]
         },
         "branch-alias": {

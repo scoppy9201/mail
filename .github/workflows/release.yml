@@ -1,0 +1,71 @@
+name: Release
+
+# Push a tag such as v1.0.0 to build the download bundle and attach it to a GitHub release.
+# The bundle is the same on every OS: PHP code, production dependencies and the built website.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', coverage: none }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Production PHP dependencies
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+
+      - name: Build the website
+        working-directory: apps/web
+        run: npm ci && npm run build
+
+      - name: Assemble ommicom-mail/
+        run: |
+          set -e
+          out=build/ommicom-mail
+          mkdir -p "$out/apps/api" "$out/apps/web"
+          cp -r src config resources routes vendor bin composer.json LICENSE.md README.md CHANGELOG.md "$out/"
+          cp -r apps/api/app apps/api/bootstrap apps/api/public apps/api/routes apps/api/artisan apps/api/.env.example "$out/apps/api/"
+          mkdir -p "$out/apps/api/storage/framework/cache" "$out/apps/api/storage/framework/views" "$out/apps/api/storage/logs"
+          cp -r apps/web/dist "$out/apps/web/"
+          rm -rf "$out/resources/js"
+          # Trim what a running app never reads.
+          find "$out/vendor" -type d \( -name tests -o -name Tests -o -name docs -o -name .github \) -prune -exec rm -rf {} +
+          find "$out/vendor" -type f \( -name '*.md' -o -name 'phpunit.xml*' -o -name '.gitattributes' \) -delete
+          chmod +x "$out/bin/ommicom"
+
+      - name: Smoke test
+        run: |
+          cd build/ommicom-mail
+          PORT=8123 ./bin/ommicom &
+          sleep 3
+          curl -fsS http://127.0.0.1:8123/api/v1/health
+          curl -fsS http://127.0.0.1:8123/ -o /dev/null
+          curl -fsS -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' \
+            -d '{"slots":[{"type":"body_text","data":{"content":"<p>Hi</p>"}}]}' \
+            http://127.0.0.1:8123/api/v1/renders -o /dev/null
+          kill %1
+          rm -f apps/api/.env
+
+      - name: Archive
+        working-directory: build
+        run: |
+          zip -qr9 ommicom-mail.zip ommicom-mail
+          tar -czf ommicom-mail.tar.gz ommicom-mail
+          sha256sum ommicom-mail.zip ommicom-mail.tar.gz > SHA256SUMS
+          ls -lh
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/ommicom-mail.zip
+            build/ommicom-mail.tar.gz
+            build/SHA256SUMS
+          generate_release_notes: true

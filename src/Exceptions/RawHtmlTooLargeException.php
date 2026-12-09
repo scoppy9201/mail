@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Exceptions;
+namespace Ommicom\MailBuilder\Exceptions;
 
 use InvalidArgumentException;
 

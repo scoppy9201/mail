@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Compilers\PlainTextExtractor;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\Schema\FieldType;
-use Odden\MailBuilder\Schema\SlotField;
-use Odden\MailBuilder\Schema\SlotSchemaRegistry;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Compilers\PlainTextExtractor;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\Schema\FieldType;
+use Ommicom\MailBuilder\Schema\SlotField;
+use Ommicom\MailBuilder\Schema\SlotSchemaRegistry;
+use Ommicom\MailBuilder\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class PlainTextSafetyTest extends TestCase

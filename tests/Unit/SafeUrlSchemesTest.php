@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Support\RawHtmlSanitizer;
-use Odden\MailBuilder\Support\SafeUrl;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Support\RawHtmlSanitizer;
+use Ommicom\MailBuilder\Support\SafeUrl;
+use Ommicom\MailBuilder\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class SafeUrlSchemesTest extends TestCase

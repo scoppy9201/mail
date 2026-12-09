@@ -1,5 +1,5 @@
 providers:
-  - Odden\MailBuilder\MailBuilderServiceProvider
+  - Ommicom\MailBuilder\MailBuilderServiceProvider
   - Livewire\LivewireServiceProvider
   - BladeUI\Icons\BladeIconsServiceProvider
   - BladeUI\Heroicons\BladeHeroiconsServiceProvider

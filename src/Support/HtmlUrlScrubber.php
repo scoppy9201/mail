@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Support;
+namespace Ommicom\MailBuilder\Support;
 
-use Odden\MailBuilder\Exceptions\UnscrubbableHtmlException;
+use Ommicom\MailBuilder\Exceptions\UnscrubbableHtmlException;
 
 final class HtmlUrlScrubber
 {

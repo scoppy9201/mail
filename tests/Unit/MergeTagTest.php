@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\MergeTags\MergeTagInterpolator;
-use Odden\MailBuilder\MergeTags\MergeTagRegistry;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\MergeTags\MergeTagInterpolator;
+use Ommicom\MailBuilder\MergeTags\MergeTagRegistry;
+use Ommicom\MailBuilder\Tests\TestCase;
 
 class MergeTagTest extends TestCase
 {

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\MergeTags\MergeTagInterpolator;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\MergeTags\MergeTagInterpolator;
+use Ommicom\MailBuilder\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class MergeTagConditionalsTest extends TestCase

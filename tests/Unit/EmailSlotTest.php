@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
 use InvalidArgumentException;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Enums\ButtonStyle;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Enums\ButtonStyle;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Tests\TestCase;
 
 class EmailSlotTest extends TestCase
 {

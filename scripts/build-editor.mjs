@@ -13,7 +13,7 @@ const source = join(root, 'resources/js/editor');
 const dist = join(root, 'resources/dist');
 
 // Dependency order: a module comes after the modules it imports.
-const MODULES = ['dom.js', 'model.js', 'history.js', 'fields.js', 'icons.js', 'odden-mail-editor.js', 'filament-field.js'];
+const MODULES = ['dom.js', 'model.js', 'history.js', 'fields.js', 'icons.js', 'templates.js', 'ommicom-mail-editor.js', 'filament-field.js'];
 
 /** Remove `import ... from '...';` (also over several lines) and the `export` keywords, keeping `export default`. */
 export function strip(code, file) {
@@ -33,7 +33,7 @@ export function bundle() {
     const parts = MODULES.map((file) => {
         let code = strip(readFileSync(join(source, file), 'utf8'), file);
 
-        if (file === 'odden-mail-editor.js') {
+        if (file === 'ommicom-mail-editor.js') {
             // The stylesheet is a separate asset in the bundled build.
             code = code.replace(/^const STYLESHEET = .*$/m, 'const STYLESHEET = null;');
         }

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Parsers;
+namespace Ommicom\MailBuilder\Parsers;
 
 use DOMDocument;
 use DOMElement;
 use DOMNode;
 use DOMXPath;
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Enums\SlotType;
 
 class MjmlToSlotsParser
 {

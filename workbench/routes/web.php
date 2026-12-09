@@ -9,18 +9,28 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Livewire\Component;
 use Livewire\Livewire;
-use Odden\MailBuilder\Filament\Components\MailEditor;
+use Ommicom\MailBuilder\Filament\Components\MailEditor;
 
-// A demo of the drag-and-drop editor for development: `vendor/bin/testbench serve`, then open the home page.
-// The editor's own routes are switched on in testbench.yaml.
+// The editor demo is a Vue 3 app in workbench/resources/js. Build it once with
+// `npm --prefix workbench install && npm --prefix workbench run build` (or `run dev` to watch),
+// then `vendor/bin/testbench serve` and open the home page. The editor's own routes are switched on in testbench.yaml.
 
-Route::get('/', fn () => view('editor-demo'));
+Route::get('/', function () {
+    $html = File::get(__DIR__.'/../resources/js/index.html');
 
-// Serve the editor's files straight from resources, so there is nothing to publish while developing.
-Route::get('/editor/{file}', function (string $file) {
-    abort_unless(in_array($file, ['odden-mail-editor.js', 'model.js', 'history.js', 'fields.js', 'icons.js', 'dom.js', 'editor.css'], true), 404);
+    return response(str_replace('__CSRF__', csrf_token(), $html))->header('Cache-Control', 'no-store');
+});
 
-    return response(File::get(dirname(__DIR__, 2).'/resources/js/editor/'.$file), 200, [
+// The built Vue app, plus the editor stylesheet it loads next to itself.
+Route::get('/workbench/{file}', function (string $file) {
+    $path = match ($file) {
+        'app.js' => __DIR__.'/../dist/app.js',
+        'editor.css' => dirname(__DIR__, 2).'/resources/js/editor/editor.css',
+        default => abort(404),
+    };
+    abort_unless(File::exists($path), 404, 'Run `npm --prefix workbench run build` first.');
+
+    return response(File::get($path), 200, [
         'Content-Type' => str_ends_with($file, '.css') ? 'text/css' : 'text/javascript',
         'Cache-Control' => 'no-store',
     ]);

@@ -1,0 +1,8 @@
+{
+    "name": "ommicom/mail-client",
+    "description": "PHP client for the Ommicom Mail HTTP API. For Laravel apps, use ommicom/mail instead.",
+    "type": "library",
+    "license": "MIT",
+    "require": { "php": "^8.1", "ext-json": "*" },
+    "autoload": { "psr-4": { "Ommicom\\MailClient\\": "src/" } }
+}

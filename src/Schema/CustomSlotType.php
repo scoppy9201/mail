@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Schema;
+namespace Ommicom\MailBuilder\Schema;
 
-use Odden\MailBuilder\Enums\SlotGroup;
+use Ommicom\MailBuilder\Enums\SlotGroup;
 
 interface CustomSlotType
 {

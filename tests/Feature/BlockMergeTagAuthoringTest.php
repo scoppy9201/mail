@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Feature;
+namespace Ommicom\MailBuilder\Tests\Feature;
 
 use Illuminate\Validation\ValidationException;
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Editor\PreviewRenderer;
-use Odden\MailBuilder\Exceptions\InvalidMergeTagStructureException;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Editor\PreviewRenderer;
+use Ommicom\MailBuilder\Exceptions\InvalidMergeTagStructureException;
+use Ommicom\MailBuilder\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class BlockMergeTagAuthoringTest extends TestCase

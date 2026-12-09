@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Data;
+namespace Ommicom\MailBuilder\Data;
 
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Contracts\Support\Jsonable;
 use JsonSerializable;
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Compilers\PlainTextExtractor;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Schema\CustomSlotType;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Compilers\PlainTextExtractor;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Schema\CustomSlotType;
 
 /**
  * @implements Arrayable<string, mixed>

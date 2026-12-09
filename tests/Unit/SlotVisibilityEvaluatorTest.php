@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Conditions\SlotVisibilityEvaluator;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Conditions\SlotVisibilityEvaluator;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Tests\TestCase;
 
 class SlotVisibilityEvaluatorTest extends TestCase
 {

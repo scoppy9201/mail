@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Compilers;
+namespace Ommicom\MailBuilder\Compilers;
 
 class GmailActionCompiler
 {

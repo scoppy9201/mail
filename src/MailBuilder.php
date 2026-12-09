@@ -2,32 +2,32 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder;
+namespace Ommicom\MailBuilder;
 
-use Odden\MailBuilder\Audit\DarkModeSimulator;
-use Odden\MailBuilder\Audit\DevicePreviewService;
-use Odden\MailBuilder\Audit\DnsDeliverabilityValidator;
-use Odden\MailBuilder\Audit\EmailPreFlightAuditor;
-use Odden\MailBuilder\Audit\InboxEnvelopeSimulator;
-use Odden\MailBuilder\Audit\PreFlightAuditResult;
-use Odden\MailBuilder\Audit\RenderPerformanceAuditor;
-use Odden\MailBuilder\Audit\WcagContrastAuditor;
-use Odden\MailBuilder\Compilers\AmpEmailCompiler;
-use Odden\MailBuilder\Compilers\EmailImageOptimizer;
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Compilers\GmailActionCompiler;
-use Odden\MailBuilder\Compilers\PlainTextDiffInspector;
-use Odden\MailBuilder\Compilers\PlainTextExtractor;
-use Odden\MailBuilder\Conditions\SlotVisibilityEvaluator;
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Exporters\TemplatePackageExporter;
-use Odden\MailBuilder\MergeTags\MergeTagRegistry;
-use Odden\MailBuilder\Parsers\HtmlToSlotsParser;
-use Odden\MailBuilder\Parsers\MjmlToSlotsParser;
-use Odden\MailBuilder\Presets\PresetRegistry;
-use Odden\MailBuilder\Themes\ThemeRegistry;
-use Odden\MailBuilder\Tracking\EmailTrackingPipeline;
-use Odden\MailBuilder\Transport\CidImageEmbedder;
+use Ommicom\MailBuilder\Audit\DarkModeSimulator;
+use Ommicom\MailBuilder\Audit\DevicePreviewService;
+use Ommicom\MailBuilder\Audit\DnsDeliverabilityValidator;
+use Ommicom\MailBuilder\Audit\EmailPreFlightAuditor;
+use Ommicom\MailBuilder\Audit\InboxEnvelopeSimulator;
+use Ommicom\MailBuilder\Audit\PreFlightAuditResult;
+use Ommicom\MailBuilder\Audit\RenderPerformanceAuditor;
+use Ommicom\MailBuilder\Audit\WcagContrastAuditor;
+use Ommicom\MailBuilder\Compilers\AmpEmailCompiler;
+use Ommicom\MailBuilder\Compilers\EmailImageOptimizer;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Compilers\GmailActionCompiler;
+use Ommicom\MailBuilder\Compilers\PlainTextDiffInspector;
+use Ommicom\MailBuilder\Compilers\PlainTextExtractor;
+use Ommicom\MailBuilder\Conditions\SlotVisibilityEvaluator;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Exporters\TemplatePackageExporter;
+use Ommicom\MailBuilder\MergeTags\MergeTagRegistry;
+use Ommicom\MailBuilder\Parsers\HtmlToSlotsParser;
+use Ommicom\MailBuilder\Parsers\MjmlToSlotsParser;
+use Ommicom\MailBuilder\Presets\PresetRegistry;
+use Ommicom\MailBuilder\Themes\ThemeRegistry;
+use Ommicom\MailBuilder\Tracking\EmailTrackingPipeline;
+use Ommicom\MailBuilder\Transport\CidImageEmbedder;
 
 class MailBuilder
 {

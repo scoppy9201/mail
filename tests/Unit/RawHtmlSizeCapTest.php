@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Editor\PreviewRenderer;
-use Odden\MailBuilder\Exceptions\RawHtmlTooLargeException;
-use Odden\MailBuilder\Support\RawHtmlSanitizer;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Editor\PreviewRenderer;
+use Ommicom\MailBuilder\Exceptions\RawHtmlTooLargeException;
+use Ommicom\MailBuilder\Support\RawHtmlSanitizer;
+use Ommicom\MailBuilder\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class RawHtmlSizeCapTest extends TestCase

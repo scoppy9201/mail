@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Schema;
+namespace Ommicom\MailBuilder\Schema;
 
 use InvalidArgumentException;
-use Odden\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Enums\SlotType;
 
 final class SlotRegistry
 {

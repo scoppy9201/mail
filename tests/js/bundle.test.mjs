@@ -17,7 +17,7 @@ test('the bundle is valid JavaScript with no leftover imports and one default ex
 
     assert.equal((js.match(/^import\s/gm) ?? []).length, 0);
     assert.equal((js.match(/^export\s/gm) ?? []).length, 1);
-    assert.match(js, /^export default function oddenMailEditorField/m);
+    assert.match(js, /^export default function ommicomMailEditorField/m);
     assert.match(js, /const STYLESHEET = null;/);
 });
 

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Mail\TemplateMailable;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Mail\TemplateMailable;
+use Ommicom\MailBuilder\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class TemplateMailableTest extends TestCase

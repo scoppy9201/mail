@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Support;
+namespace Ommicom\MailBuilder\Tests\Support;
 
-use Odden\MailBuilder\Enums\SlotGroup;
-use Odden\MailBuilder\Schema\CustomSlotType;
-use Odden\MailBuilder\Schema\FieldType;
-use Odden\MailBuilder\Schema\SlotField;
-use Odden\MailBuilder\Schema\SlotSchema;
+use Ommicom\MailBuilder\Enums\SlotGroup;
+use Ommicom\MailBuilder\Schema\CustomSlotType;
+use Ommicom\MailBuilder\Schema\FieldType;
+use Ommicom\MailBuilder\Schema\SlotField;
+use Ommicom\MailBuilder\Schema\SlotSchema;
 
 class SpotlightSlot implements CustomSlotType
 {

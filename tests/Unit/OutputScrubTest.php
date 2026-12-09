@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Exceptions\UnscrubbableHtmlException;
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\Support\HtmlUrlScrubber;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Exceptions\UnscrubbableHtmlException;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\Support\HtmlUrlScrubber;
+use Ommicom\MailBuilder\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class OutputScrubTest extends TestCase

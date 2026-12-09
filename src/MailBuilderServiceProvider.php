@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder;
+namespace Ommicom\MailBuilder;
 
 use Filament\Support\Assets\AlpineComponent;
 use Filament\Support\Assets\AssetManager;
 use Filament\Support\Assets\Css;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
-use Odden\MailBuilder\Audit\EmailPreFlightAuditor;
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Compilers\PlainTextExtractor;
-use Odden\MailBuilder\Conditions\SlotVisibilityEvaluator;
-use Odden\MailBuilder\MergeTags\MergeTagInterpolator;
-use Odden\MailBuilder\MergeTags\MergeTagRegistry;
-use Odden\MailBuilder\Presets\PresetRegistry;
-use Odden\MailBuilder\Schema\SlotRegistry;
-use Odden\MailBuilder\Tracking\EmailTrackingPipeline;
+use Ommicom\MailBuilder\Audit\EmailPreFlightAuditor;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Compilers\PlainTextExtractor;
+use Ommicom\MailBuilder\Conditions\SlotVisibilityEvaluator;
+use Ommicom\MailBuilder\MergeTags\MergeTagInterpolator;
+use Ommicom\MailBuilder\MergeTags\MergeTagRegistry;
+use Ommicom\MailBuilder\Presets\PresetRegistry;
+use Ommicom\MailBuilder\Schema\SlotRegistry;
+use Ommicom\MailBuilder\Tracking\EmailTrackingPipeline;
 
 class MailBuilderServiceProvider extends ServiceProvider
 {
@@ -74,9 +74,9 @@ class MailBuilderServiceProvider extends ServiceProvider
         if (class_exists(AssetManager::class)) {
             $this->callAfterResolving(AssetManager::class, function (AssetManager $assets): void {
                 $assets->register([
-                    AlpineComponent::make('odden-mail-editor', __DIR__.'/../resources/dist/mail-editor.js'),
-                    Css::make('odden-mail-editor', __DIR__.'/../resources/dist/mail-editor.css'),
-                ], 'getodden/mail');
+                    AlpineComponent::make('ommicom-mail-editor', __DIR__.'/../resources/dist/mail-editor.js'),
+                    Css::make('ommicom-mail-editor', __DIR__.'/../resources/dist/mail-editor.css'),
+                ], 'ommicom/mail');
             });
         }
 

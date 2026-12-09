@@ -8,14 +8,14 @@
     <div
         wire:ignore
         x-load
-        x-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('odden-mail-editor', 'getodden/mail') }}"
-        x-data="oddenMailEditorField({
+        x-load-src="{{ \Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('ommicom-mail-editor', 'ommicom/mail') }}"
+        x-data="ommicomMailEditorField({
             state: $wire.$entangle(@js($statePath)),
             key: @js($key),
-            schema: @js(\Odden\MailBuilder\Schema\SlotSchemaRegistry::toArray()),
+            schema: @js(\Ommicom\MailBuilder\Schema\SlotSchemaRegistry::toArray()),
             disabled: @js($isDisabled()),
         })"
     >
-        <odden-mail-editor x-ref="editor"></odden-mail-editor>
+        <ommicom-mail-editor x-ref="editor"></ommicom-mail-editor>
     </div>
 </x-dynamic-component>

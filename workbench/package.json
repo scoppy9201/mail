@@ -1,0 +1,14 @@
+{
+    "name": "ommicom-mail-workbench",
+    "private": true,
+    "type": "module",
+    "description": "Vue 3 demo of the editor for package development. Served by `vendor/bin/testbench serve`.",
+    "scripts": {
+        "build": "node build.mjs",
+        "dev": "node build.mjs --watch"
+    },
+    "devDependencies": {
+        "esbuild": "0.25.12",
+        "vue": "3.5.47"
+    }
+}

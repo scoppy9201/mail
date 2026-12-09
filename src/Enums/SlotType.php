@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Enums;
+namespace Ommicom\MailBuilder\Enums;
 
 enum SlotType: string
 {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Audit\EmailPreFlightAuditor;
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Audit\EmailPreFlightAuditor;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\Tests\TestCase;
 
 class EmailPreFlightAuditorTest extends TestCase
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Audit;
+namespace Ommicom\MailBuilder\Audit;
 
 class DnsDeliverabilityValidator
 {

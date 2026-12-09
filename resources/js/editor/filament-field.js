@@ -1,4 +1,4 @@
-// The Alpine component behind the Filament field (`MailEditor`): it binds the form state to <odden-mail-editor> and
+// The Alpine component behind the Filament field (`MailEditor`): it binds the form state to <ommicom-mail-editor> and
 // asks the field's PHP class for the preview, so the editor needs no routes and Filament's own authorization applies.
 //
 // Only the bundled build uses this file (see scripts/build-editor.mjs); it relies on the editor being in the same bundle.
@@ -12,7 +12,7 @@ function toList(state) {
     return state && typeof state === 'object' ? Object.values(state) : [];
 }
 
-export default function oddenMailEditorField({ state, key, schema, disabled }) {
+export default function ommicomMailEditorField({ state, key, schema, disabled }) {
     return {
         state,
         lastEmitted: null,

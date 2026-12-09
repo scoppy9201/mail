@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Presets;
+namespace Ommicom\MailBuilder\Presets;
 
-use Odden\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Data\EmailDocument;
 
 interface PresetContract
 {

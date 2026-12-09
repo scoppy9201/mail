@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Compilers;
+namespace Ommicom\MailBuilder\Compilers;
 
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Schema\ProvidesPlainText;
-use Odden\MailBuilder\Support\SafeUrl;
-use Odden\MailBuilder\Support\SlotDataSanitizer;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Schema\ProvidesPlainText;
+use Ommicom\MailBuilder\Support\SafeUrl;
+use Ommicom\MailBuilder\Support\SlotDataSanitizer;
 
 class PlainTextExtractor
 {

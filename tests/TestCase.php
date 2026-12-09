@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests;
+namespace Ommicom\MailBuilder\Tests;
 
-use Odden\MailBuilder\MailBuilderServiceProvider;
-use Odden\MailBuilder\Support\OutboundUrlGuard;
-use Odden\MailBuilder\Tests\Support\FakeOutboundUrlGuard;
+use Ommicom\MailBuilder\MailBuilderServiceProvider;
+use Ommicom\MailBuilder\Support\OutboundUrlGuard;
+use Ommicom\MailBuilder\Tests\Support\FakeOutboundUrlGuard;
 use Orchestra\Testbench\TestCase as Orchestra;
 
 abstract class TestCase extends Orchestra

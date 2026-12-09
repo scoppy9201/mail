@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Tests\TestCase;
 
 class EmailDocumentTest extends TestCase
 {

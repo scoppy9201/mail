@@ -1,0 +1,19 @@
+#!/usr/bin/env sh
+# Start Ommicom Mail: the website, editor and REST API in one PHP process. No Node, no database.
+#   ./bin/ommicom            http://127.0.0.1:8000
+#   PORT=9000 ./bin/ommicom
+set -e
+cd "$(dirname "$0")/.."
+
+command -v php >/dev/null 2>&1 || { echo "PHP 8.3+ is required: https://www.php.net/downloads" >&2; exit 1; }
+
+PORT="${PORT:-8000}"
+HOST="${HOST:-127.0.0.1}"
+
+if [ ! -f apps/api/.env ]; then
+    cp apps/api/.env.example apps/api/.env
+    php apps/api/artisan key:generate --force --quiet
+fi
+
+echo "Ommicom Mail is running at http://$HOST:$PORT  (Ctrl+C to stop)"
+exec php -d memory_limit=96M -d opcache.enable_cli=1 -S "$HOST:$PORT" -t apps/api/public apps/api/public/index.php

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Schema;
+namespace Ommicom\MailBuilder\Schema;
 
-use Odden\MailBuilder\Enums\ButtonStyle;
-use Odden\MailBuilder\Enums\SlotGroup;
-use Odden\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Enums\ButtonStyle;
+use Ommicom\MailBuilder\Enums\SlotGroup;
+use Ommicom\MailBuilder\Enums\SlotType;
 
 /**
  * The schemas of the slot types: what each type's `data` takes and how an editor shows it.

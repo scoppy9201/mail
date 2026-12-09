@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Feature;
+namespace Ommicom\MailBuilder\Tests\Feature;
 
-use Odden\MailBuilder\Compilers\PlainTextExtractor;
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Compilers\PlainTextExtractor;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\Tests\TestCase;
 
 class PlainTextExtractorTest extends TestCase
 {

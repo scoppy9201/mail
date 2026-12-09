@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Compilers;
+namespace Ommicom\MailBuilder\Compilers;
 
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\MailBuilder;
 
 class PlainTextDiffInspector
 {

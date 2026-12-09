@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Support;
+namespace Ommicom\MailBuilder\Support;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
-use Odden\MailBuilder\Exceptions\UnsafeOutboundUrlException;
+use Ommicom\MailBuilder\Exceptions\UnsafeOutboundUrlException;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 

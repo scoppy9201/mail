@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Feature;
+namespace Ommicom\MailBuilder\Tests\Feature;
 
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Schema\SlotSchemaRegistry;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Schema\SlotSchemaRegistry;
+use Ommicom\MailBuilder\Tests\TestCase;
 
 class EditorRoutesTest extends TestCase
 {
@@ -37,9 +37,9 @@ class EditorRoutesTest extends TestCase
         ])->assertOk()->json('html');
 
         $this->assertStringContainsString('Hello preview', $html);
-        $this->assertStringContainsString('data-odden-slot="0"', $html);
-        $this->assertStringContainsString('data-odden-slot="1"', $html);
-        $this->assertStringNotContainsString('data-odden-slot="2"', $html);
+        $this->assertStringContainsString('data-ommicom-slot="0"', $html);
+        $this->assertStringContainsString('data-ommicom-slot="1"', $html);
+        $this->assertStringNotContainsString('data-ommicom-slot="2"', $html);
     }
 
     public function test_an_empty_document_renders(): void

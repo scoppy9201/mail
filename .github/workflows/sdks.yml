@@ -1,0 +1,45 @@
+name: API, web & SDKs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+      - name: Smoke-test the REST API
+        run: |
+          php -S 127.0.0.1:8000 -t apps/api/public apps/api/public/index.php &
+          sleep 2
+          curl -fsS http://127.0.0.1:8000/api/v1/health
+          curl -fsS http://127.0.0.1:8000/api/v1/slots > /dev/null
+          curl -fsS -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' \
+            -d '{"slots":[{"type":"body_text","data":{"content":"<p>Hi</p>"}}],"options":{"text":true}}' \
+            http://127.0.0.1:8000/api/v1/renders > /dev/null
+      - name: Build web app
+        working-directory: apps/web
+        run: npm ci && npm run build
+      - name: Test Node.js SDK
+        working-directory: sdks/node
+        run: npm install --no-audit --no-fund && npm test
+      - name: Build React SDK
+        working-directory: sdks/react
+        run: npm install --no-audit --no-fund && npm run build
+      - name: Test .NET SDK
+        working-directory: sdks/dotnet
+        run: dotnet run --project tests/Ommicom.Mail.Tests
+      - name: Test PHP SDK
+        working-directory: sdks/php
+        run: php tests/run.php

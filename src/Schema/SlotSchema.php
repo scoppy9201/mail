@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Schema;
+namespace Ommicom\MailBuilder\Schema;
 
-use Odden\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Enums\SlotType;
 
 /**
  * A machine-readable description of one slot type: what fields its `data` takes and how to edit them.

@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import logo from './ommicom-logo.png';
+import SiteHeader from './SiteHeader.vue';
+import SiteFooter from './SiteFooter.vue';
+import HomePage from './HomePage.vue';
+import DocsPage from './DocsPage.vue';
+import ChangelogPage from './ChangelogPage.vue';
+import DownloadPage from './DownloadPage.vue';
+import StudioActions from './StudioActions.vue';
+import { starter, useStudio } from './studio';
+
+const props = defineProps<{ page: 'home' | 'editor' | 'docs' | 'changelog' | 'download' }>();
+const studio = props.page === 'editor' ? useStudio() : undefined;
+</script>
+
+<template>
+    <template v-if="page === 'editor' && studio">
+        <header class="site-header">
+            <div class="site-header-inner site-app-bar">
+                <a class="site-brand" href="/" aria-label="Ommicom home"><img :src="logo" alt="Ommicom" class="site-logo"></a>
+                <h1 class="studio-document">{{ starter.subject }}</h1>
+                <StudioActions :ready="studio.sessionReady.value" :pending="studio.pending.value" @action="studio.runAction" />
+            </div>
+        </header>
+        <p role="status" class="studio-feedback">{{ studio.feedback.value }}</p>
+        <div class="studio-frame studio-frame-full">
+            <ommicom-mail-editor
+                v-if="studio.sessionReady.value"
+                :ref="(el: any) => (studio!.editor.value = el)"
+                :value.prop="starter"
+                schema-url="/api/v1/slots"
+                preview-url="/api/v1/previews"
+                document-settings=""
+            />
+            <p v-else role="status" class="studio-feedback">{{ studio.sessionStatus.value }}</p>
+        </div>
+    </template>
+    <template v-else>
+        <SiteHeader :page="page" />
+        <HomePage v-if="page === 'home'" />
+        <DocsPage v-else-if="page === 'docs'" />
+        <DownloadPage v-else-if="page === 'download'" />
+        <ChangelogPage v-else />
+        <SiteFooter v-if="page !== 'docs'" />
+    </template>
+</template>

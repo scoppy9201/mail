@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Odden\MailBuilder\Compilers\GmailActionCompiler;
+use Ommicom\MailBuilder\Compilers\GmailActionCompiler;
 
 it('cannot be broken out of by a script closing tag in a value', function (): void {
     $script = GmailActionCompiler::make()

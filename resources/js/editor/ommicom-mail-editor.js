@@ -1,4 +1,4 @@
-// <odden-mail-editor>: a drag-and-drop editor for the email slots of getodden/mail.
+// <ommicom-mail-editor>: a drag-and-drop editor for the email slots of ommicom/mail.
 //
 // It edits the slot document as data and never edits HTML: the server renders the preview with the same compiler that
 // builds the email, so what you see is what is sent. See the README for the attributes, properties and events.
@@ -7,9 +7,11 @@ import { clear, h, icon } from './dom.js';
 import { renderField } from './fields.js';
 import { FALLBACK_ICON, ICONS } from './icons.js';
 import { History } from './history.js';
+import { TEMPLATE_CATEGORIES, TEMPLATES } from './templates.js';
 import {
     addItem,
     createSlot,
+    defaultsFor,
     dropLineY,
     duplicateSlot,
     fromDocument,
@@ -30,6 +32,17 @@ const STYLESHEET = new URL('./editor.css', import.meta.url).href;
 const RENDER_DELAY_MS = 250;
 const DRAG_THRESHOLD_PX = 5;
 const SCROLL_EDGE_PX = 70;
+const TABS = ['blocks', 'templates', 'structure'];
+const SUBJECT_IDEAL = 60;
+const PREVIEW_IDEAL = 90;
+const MERGE_TAGS = [
+    ['{{contact.first_name}}', 'First name'],
+    ['{{contact.first_name | default: "there"}}', 'First name, with fallback'],
+    ['{{contact.email}}', 'Email address'],
+    ['{{company.name}}', 'Your company'],
+    ['{{unsubscribe_url}}', 'Unsubscribe link'],
+    ['{{web_view_url}}', 'View in browser link'],
+];
 
 /** The default adapter: the two routes of the package (`mail-builder.editor.routes`). */
 function fetchAdapter(element) {
@@ -66,7 +79,7 @@ function fetchAdapter(element) {
     };
 }
 
-export class OddenMailEditor extends HTMLElement {
+export class OmmicomMailEditor extends HTMLElement {
     #adapter = null;
     #schema = new Map();
     #groups = [];
@@ -183,8 +196,8 @@ export class OddenMailEditor extends HTMLElement {
 
     #injectStyles() {
         // A bundled build has no stylesheet next to it (STYLESHEET is null): the host page loads the CSS itself.
-        if (STYLESHEET && !document.querySelector(`link[data-odden-mail-editor]`)) {
-            document.head.append(h('link', { rel: 'stylesheet', href: STYLESHEET, 'data-odden-mail-editor': '' }));
+        if (STYLESHEET && !document.querySelector(`link[data-ommicom-mail-editor]`)) {
+            document.head.append(h('link', { rel: 'stylesheet', href: STYLESHEET, 'data-ommicom-mail-editor': '' }));
         }
     }
 
@@ -195,10 +208,11 @@ export class OddenMailEditor extends HTMLElement {
 
         const refs = this.#refs;
 
-        refs.undo = h('button', { type: 'button', class: 'ome-button', onclick: () => this.#undo() }, 'Undo');
-        refs.redo = h('button', { type: 'button', class: 'ome-button', onclick: () => this.#redo() }, 'Redo');
-        refs.desktop = h('button', { type: 'button', class: 'ome-button', 'aria-pressed': 'true', onclick: () => this.#setDevice('desktop') }, 'Desktop');
-        refs.mobile = h('button', { type: 'button', class: 'ome-button', 'aria-pressed': 'false', onclick: () => this.#setDevice('mobile') }, 'Mobile');
+        refs.undo = h('button', { type: 'button', class: 'ome-button ome-button-icon', title: 'Undo (Ctrl+Z)', onclick: () => this.#undo() }, h('span', { 'aria-hidden': 'true' }, '↶'), h('span', { class: 'ome-button-text' }, 'Undo'));
+        refs.redo = h('button', { type: 'button', class: 'ome-button ome-button-icon', title: 'Redo (Ctrl+Shift+Z)', onclick: () => this.#redo() }, h('span', { 'aria-hidden': 'true' }, '↷'), h('span', { class: 'ome-button-text' }, 'Redo'));
+        refs.desktop = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'true', onclick: () => this.#setDevice('desktop') }, 'Desktop');
+        refs.mobile = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'false', onclick: () => this.#setDevice('mobile') }, 'Mobile');
+        refs.count = h('span', { class: 'ome-count' });
         refs.status = h('span', { class: 'ome-status', role: 'status' });
         refs.live = h('div', { class: 'ome-sr-only', 'aria-live': 'polite', 'aria-atomic': 'true' });
         refs.palette = h('div', { class: 'ome-palette' });
@@ -206,8 +220,11 @@ export class OddenMailEditor extends HTMLElement {
         refs.noMatch = h('p', { class: 'ome-help', hidden: true }, 'No block matches your search.');
         refs.structure = h('ol', { class: 'ome-structure' });
         refs.tabBlocks = h('button', { type: 'button', role: 'tab', id: 'ome-tab-blocks', class: 'ome-tab', 'aria-selected': 'true', 'aria-controls': 'ome-pane-blocks', onclick: () => this.#setTab('blocks') }, 'Blocks');
-        refs.tabStructure = h('button', { type: 'button', role: 'tab', id: 'ome-tab-structure', class: 'ome-tab', 'aria-selected': 'false', 'aria-controls': 'ome-pane-structure', tabindex: '-1', onclick: () => this.#setTab('structure') }, 'Structure');
-        refs.tabs = h('div', { class: 'ome-tabs', role: 'tablist', 'aria-label': 'Left panel', onkeydown: (event) => this.#tabKey(event) }, refs.tabBlocks, refs.tabStructure);
+        refs.tabStructure = h('button', { type: 'button', role: 'tab', id: 'ome-tab-structure', class: 'ome-tab', 'aria-selected': 'false', 'aria-controls': 'ome-pane-structure', tabindex: '-1', onclick: () => this.#setTab('structure') }, 'Layers');
+        refs.tabTemplates = h('button', { type: 'button', role: 'tab', id: 'ome-tab-templates', class: 'ome-tab', 'aria-selected': 'false', 'aria-controls': 'ome-pane-templates', tabindex: '-1', onclick: () => this.#setTab('templates') }, 'Templates');
+        refs.tabs = h('div', { class: 'ome-tabs', role: 'tablist', 'aria-label': 'Left panel', onkeydown: (event) => this.#tabKey(event) }, refs.tabBlocks, refs.tabTemplates, refs.tabStructure);
+        refs.templates = h('div', { class: 'ome-templates' });
+        refs.templatesPane = h('div', { class: 'ome-pane', id: 'ome-pane-templates', role: 'tabpanel', 'aria-labelledby': 'ome-tab-templates', hidden: true }, h('p', { class: 'ome-help ome-pane-intro' }, 'Start from a ready-made email. Applying one replaces the blocks; Undo brings yours back.'), refs.templates);
         refs.blocksPane = h('div', { class: 'ome-pane', id: 'ome-pane-blocks', role: 'tabpanel', 'aria-labelledby': 'ome-tab-blocks' }, refs.search, refs.palette, refs.noMatch);
         refs.structurePane = h('div', { class: 'ome-pane', id: 'ome-pane-structure', role: 'tabpanel', 'aria-labelledby': 'ome-tab-structure', hidden: true }, refs.structure);
         refs.panel = h('div', { class: 'ome-panel' });
@@ -223,11 +240,15 @@ export class OddenMailEditor extends HTMLElement {
         const root = h(
             'div',
             { class: 'ome' },
-            h('div', { class: 'ome-bar' }, refs.undo, refs.redo, h('span', { class: 'ome-divider', 'aria-hidden': 'true' }), refs.desktop, refs.mobile, refs.status),
+            h('div', { class: 'ome-bar' },
+                h('div', { class: 'ome-bar-group' }, refs.undo, refs.redo),
+                h('div', { class: 'ome-segmented', role: 'group', 'aria-label': 'Preview size' }, refs.desktop, refs.mobile),
+                h('div', { class: 'ome-bar-end' }, refs.status, refs.count),
+            ),
             h(
                 'div',
                 { class: 'ome-body' },
-                h('aside', { class: 'ome-left', 'aria-label': 'Blocks and structure' }, refs.tabs, refs.blocksPane, refs.structurePane),
+                h('aside', { class: 'ome-left', 'aria-label': 'Blocks, templates and layers' }, refs.tabs, refs.blocksPane, refs.templatesPane, refs.structurePane),
                 h('main', { class: 'ome-canvas' }, refs.error, refs.empty, refs.stage),
                 h('aside', { class: 'ome-right', 'aria-label': 'Block settings' }, refs.panel),
             ),
@@ -298,6 +319,19 @@ export class OddenMailEditor extends HTMLElement {
         this.#pendingValue = null;
         this.#load(initial ?? { slots: [] });
         this.#renderPalette();
+        this.#renderTemplates();
+
+        if (this.getAttribute('initial-device') === 'mobile') {
+            this.#setDevice('mobile');
+        }
+        if (TABS.includes(this.getAttribute('initial-tab'))) {
+            this.#setTab(this.getAttribute('initial-tab'));
+        }
+        const initialBlock = this.getAttribute('initial-block');
+        const selected = this.#slots.find((slot) => slot.type === initialBlock);
+        if (selected) {
+            this.#select(selected.id);
+        }
     }
 
     #load(document) {
@@ -385,6 +419,10 @@ export class OddenMailEditor extends HTMLElement {
 
     /** Redraw what depends on the slot list. `panel: false` keeps the open field focused while typing. */
     #refresh({ panel = true, immediate = false } = {}) {
+        if (this.#refs.count) {
+            this.#refs.count.textContent = this.#slots.length ? `${this.#slots.length} block${this.#slots.length === 1 ? '' : 's'}` : '';
+        }
+
         this.#renderStructure();
 
         if (panel) {
@@ -469,10 +507,10 @@ export class OddenMailEditor extends HTMLElement {
         const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
 
         this.#refs.iframe.style.height = `${height}px`;
-        this.#rects = [...doc.querySelectorAll('[data-odden-slot]')].map((node) => {
+        this.#rects = [...doc.querySelectorAll('[data-ommicom-slot]')].map((node) => {
             const rect = node.getBoundingClientRect();
 
-            return { index: Number(node.dataset.oddenSlot), top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
+            return { index: Number(node.dataset.ommicomSlot), top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
         });
 
         this.#drawOverlay();
@@ -496,6 +534,7 @@ export class OddenMailEditor extends HTMLElement {
             const box = h('div', {
                 class: `ome-box${selected ? ' is-selected' : ''}`,
                 'data-id': id,
+                'data-label': this.#labelOf(this.#slots[indexOfSlot(this.#slots, id)] ?? { type: '' }),
                 style: `top:${rect.top}px;left:${rect.left}px;width:${rect.right - rect.left}px;height:${rect.bottom - rect.top}px`,
                 onpointerdown: (event) => this.#boxPointerDown(event, id),
             });
@@ -675,28 +714,80 @@ export class OddenMailEditor extends HTMLElement {
     }
 
     #setTab(tab, { focus = false } = {}) {
-        const { tabBlocks, tabStructure, blocksPane, structurePane } = this.#refs;
+        const { tabBlocks, tabTemplates, tabStructure, blocksPane, templatesPane, structurePane } = this.#refs;
+        const tabs = { blocks: [tabBlocks, blocksPane], templates: [tabTemplates, templatesPane], structure: [tabStructure, structurePane] };
 
         this.#tab = tab;
-        blocksPane.hidden = tab !== 'blocks';
-        structurePane.hidden = tab !== 'structure';
 
-        for (const [name, button] of [['blocks', tabBlocks], ['structure', tabStructure]]) {
+        for (const [name, [button, pane]] of Object.entries(tabs)) {
+            pane.hidden = name !== tab;
             button.setAttribute('aria-selected', String(name === tab));
             button.tabIndex = name === tab ? 0 : -1;
         }
 
         if (focus) {
-            (tab === 'blocks' ? tabBlocks : tabStructure).focus();
+            tabs[tab][0].focus();
         }
     }
 
-    /** Arrow keys move between the two tabs, as the tabs pattern expects. */
+    /** Arrow keys, Home and End move between the tabs, as the tabs pattern expects. */
     #tabKey(event) {
-        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End') {
+        const at = TABS.indexOf(this.#tab);
+        const next = { ArrowRight: (at + 1) % TABS.length, ArrowLeft: (at + TABS.length - 1) % TABS.length, Home: 0, End: TABS.length - 1 }[event.key];
+
+        if (next !== undefined) {
             event.preventDefault();
-            this.#setTab(event.key === 'ArrowLeft' || event.key === 'Home' ? 'blocks' : 'structure', { focus: true });
+            this.#setTab(TABS[next], { focus: true });
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Templates
+
+    #renderTemplates() {
+        const { templates } = this.#refs;
+
+        clear(templates);
+
+        for (const category of TEMPLATE_CATEGORIES) {
+            const items = TEMPLATES.filter((t) => t.category === category && t.document.slots.every((slot) => this.#schema.has(slot.type)));
+
+            if (items.length === 0) {
+                continue;
+            }
+
+            templates.append(h('section', { class: 'ome-palette-group' },
+                h('h3', { class: 'ome-group-heading' }, category),
+                ...items.map((template) => h('button', {
+                    type: 'button',
+                    class: 'ome-template',
+                    'data-template': template.id,
+                    'aria-label': `${template.name}: ${template.description} Apply this template.`,
+                    onclick: () => this.#applyTemplate(template),
+                },
+                h('span', { class: 'ome-template-art', 'aria-hidden': 'true', style: `--t1:${template.colors[0]};--t2:${template.colors[1]};--t3:${template.colors[2]}` },
+                    h('i'), h('i'), h('i'), h('i')),
+                h('span', { class: 'ome-template-text' },
+                    h('strong', {}, template.name),
+                    h('span', {}, template.description),
+                    h('small', {}, `${template.document.slots.length} blocks`)),
+                )),
+            ));
+        }
+    }
+
+    #applyTemplate(template) {
+        const { slots, ...base } = template.document;
+        const filled = slots.map((slot) => {
+            const slotSchema = this.#schema.get(slot.type);
+
+            return { ...slot, data: { ...(slotSchema ? defaultsFor(slotSchema) : {}), ...slot.data } };
+        });
+
+        this.#base = { ...this.#base, ...base };
+        this.#commit(fromDocument({ slots: filled }), { select: null, announce: `${template.name} template applied with ${slots.length} blocks. Undo to go back.` });
+        this.#renderPanel();
+        this.#refs.stage.closest('.ome-canvas')?.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     #labelOf(slot) {
@@ -752,6 +843,119 @@ export class OddenMailEditor extends HTMLElement {
         }
     }
 
+    /** Subject, preview text, an inbox preview and merge tags: what decides whether the email gets opened. */
+    #renderEmailSettings(panel) {
+        const counter = (value, ideal) => {
+            const length = [...(value ?? '')].length;
+
+            return { text: `${length} / ${ideal}`, state: length === 0 ? 'empty' : length > ideal ? 'long' : 'ok' };
+        };
+        const inbox = {
+            subject: h('strong', { class: 'ome-inbox-subject' }),
+            preview: h('span', { class: 'ome-inbox-preview' }),
+        };
+        const paint = () => {
+            inbox.subject.textContent = this.#base.subject || 'Your subject line';
+            inbox.preview.textContent = this.#base.preview_text || 'Preview text shows here, after the subject.';
+        };
+        const textField = (key, label, ideal, help, rows) => {
+            const count = h('span', { class: 'ome-counter' });
+            const setCount = (value) => {
+                const { text, state } = counter(value, ideal);
+                count.textContent = text;
+                count.dataset.state = state;
+            };
+            const input = h(rows ? 'textarea' : 'input', {
+                class: 'ome-input',
+                ...(rows ? { rows } : { type: 'text' }),
+                maxlength: 255,
+                value: this.#base[key] ?? '',
+                placeholder: help,
+                oninput: (event) => {
+                    this.#base = { ...this.#base, [key]: event.currentTarget.value };
+                    setCount(event.currentTarget.value);
+                    paint();
+                    this.#sync(true);
+                },
+            });
+
+            setCount(this.#base[key]);
+
+            return h('label', { class: 'ome-document-field' }, h('span', { class: 'ome-field-row' }, label, count), input);
+        };
+        const tag = ([value, label]) => h('button', {
+            type: 'button',
+            class: 'ome-tag',
+            title: `Copy ${value}`,
+            onclick: async (event) => {
+                const button = event.currentTarget;
+                try {
+                    await navigator.clipboard.writeText(value);
+                    button.dataset.copied = 'true';
+                    this.#announce(`${label} merge tag copied.`);
+                    setTimeout(() => delete button.dataset.copied, 1200);
+                } catch {
+                    this.#announce(`Copy ${value} by hand.`);
+                }
+            },
+        }, h('code', {}, value), h('span', {}, label));
+
+        paint();
+        panel.append(h('div', { class: 'ome-document-settings ome-email-settings' },
+            h('h2', { class: 'ome-heading' }, 'Email'),
+            textField('subject', 'Subject line', SUBJECT_IDEAL, 'What is this email about?'),
+            textField('preview_text', 'Preview text', PREVIEW_IDEAL, 'The line inboxes show after the subject', 2),
+            h('div', { class: 'ome-inbox', 'aria-label': 'Inbox preview' },
+                h('span', { class: 'ome-inbox-avatar', 'aria-hidden': 'true' }, ((this.#base.from_name || 'O')[0] ?? 'O').toUpperCase()),
+                h('span', { class: 'ome-inbox-body' },
+                    h('span', { class: 'ome-inbox-from' }, this.#base.from_name || 'Your company', h('time', {}, 'now')),
+                    inbox.subject,
+                    inbox.preview)),
+            h('details', { class: 'ome-tags' },
+                h('summary', {}, 'Personalize with merge tags'),
+                h('p', { class: 'ome-help' }, 'Click to copy, then paste into any text field.'),
+                h('div', { class: 'ome-tag-list' }, ...MERGE_TAGS.map(tag))),
+        ));
+    }
+
+    #renderDocumentSettings(panel) {
+        const theme = this.#base.theme ?? {};
+        const update = (patch) => {
+            this.#base = { ...this.#base, ...patch };
+            this.#sync(true);
+            this.#scheduleRender(false);
+        };
+        const colorField = (key, label, fallback) => {
+            const color = theme[key];
+            const value = typeof color === 'string' && /^#[a-f0-9]{6}$/i.test(color) ? color : fallback;
+
+            return h('label', { class: 'ome-document-field' }, label, h('input', {
+                type: 'color',
+                value,
+                onchange: (event) => update({ theme: { ...this.#base.theme, [key]: event.currentTarget.value } }),
+            }));
+        };
+
+        panel.append(h('div', { class: 'ome-document-settings' },
+            h('h2', { class: 'ome-heading' }, 'General styles'),
+            h('label', { class: 'ome-document-field' }, 'Template width (px)', h('input', {
+                class: 'ome-input',
+                type: 'number',
+                min: 320,
+                max: 800,
+                value: theme.container_width ?? 600,
+                onchange: (event) => {
+                    const field = event.currentTarget;
+                    const value = Number.isFinite(field.valueAsNumber) ? Math.min(800, Math.max(320, field.valueAsNumber)) : 600;
+                    field.value = String(value);
+                    update({ theme: { ...this.#base.theme, container_width: value } });
+                },
+            })),
+            colorField('background_color', 'Template background', '#f8fafc'),
+            colorField('content_background_color', 'Content background', '#ffffff'),
+        ));
+    }
+
     #renderPanel() {
         const { panel } = this.#refs;
 
@@ -760,9 +964,23 @@ export class OddenMailEditor extends HTMLElement {
         const slot = this.#slots.find((s) => s.id === this.#selectedId);
 
         if (!slot) {
-            panel.append(h('h2', { class: 'ome-heading' }, 'Block settings'), h('p', { class: 'ome-help' }, 'Select a block in the email or in the structure list to change it.'));
+            this.#renderEmailSettings(panel);
+
+            if (this.hasAttribute('document-settings')) {
+                this.#renderDocumentSettings(panel);
+            }
+
+            panel.append(h('p', { class: 'ome-help ome-panel-hint' }, 'Select a block in the email or in the Layers list to change it.'));
 
             return;
+        }
+
+        if (this.hasAttribute('document-settings')) {
+            panel.append(h('button', {
+                class: 'ome-button ome-general-button',
+                type: 'button',
+                onclick: () => this.#select(null, { focus: true }),
+            }, '← Email settings'));
         }
 
         const slotSchema = this.#schema.get(slot.type);
@@ -997,6 +1215,6 @@ export class OddenMailEditor extends HTMLElement {
     }
 }
 
-if (!customElements.get('odden-mail-editor')) {
-    customElements.define('odden-mail-editor', OddenMailEditor);
+if (!customElements.get('ommicom-mail-editor')) {
+    customElements.define('ommicom-mail-editor', OmmicomMailEditor);
 }

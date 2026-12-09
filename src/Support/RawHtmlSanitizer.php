@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Support;
+namespace Ommicom\MailBuilder\Support;
 
 use InvalidArgumentException;
-use Odden\MailBuilder\Exceptions\RawHtmlTooLargeException;
+use Ommicom\MailBuilder\Exceptions\RawHtmlTooLargeException;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerAction;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;

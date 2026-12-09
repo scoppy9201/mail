@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
 use DOMDocument;
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\Schema\FieldType;
-use Odden\MailBuilder\Schema\SlotField;
-use Odden\MailBuilder\Support\MergeTagGuard;
-use Odden\MailBuilder\Support\SlotDataSanitizer;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\Schema\FieldType;
+use Ommicom\MailBuilder\Schema\SlotField;
+use Ommicom\MailBuilder\Support\MergeTagGuard;
+use Ommicom\MailBuilder\Support\SlotDataSanitizer;
+use Ommicom\MailBuilder\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class RawHtmlSanitizerTest extends TestCase

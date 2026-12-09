@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Feature;
+namespace Ommicom\MailBuilder\Tests\Feature;
 
 use Filament\Support\Assets\AlpineComponent;
 use Filament\Support\Assets\AssetManager;
 use Filament\Support\Assets\Css;
 use Filament\Support\Components\Attributes\ExposedLivewireMethod;
 use Illuminate\Validation\ValidationException;
-use Odden\MailBuilder\Filament\Components\MailEditor;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Filament\Components\MailEditor;
+use Ommicom\MailBuilder\Tests\TestCase;
 
 class MailEditorFieldTest extends TestCase
 {
@@ -41,8 +41,8 @@ class MailEditorFieldTest extends TestCase
         ]]);
 
         $this->assertStringContainsString('From the field', $html);
-        $this->assertStringContainsString('data-odden-slot="0"', $html);
-        $this->assertStringContainsString('data-odden-slot="1"', $html);
+        $this->assertStringContainsString('data-ommicom-slot="0"', $html);
+        $this->assertStringContainsString('data-ommicom-slot="1"', $html);
     }
 
     public function test_the_fields_theme_applies_to_the_preview(): void
@@ -107,12 +107,12 @@ class MailEditorFieldTest extends TestCase
     {
         $assets = app(AssetManager::class);
 
-        $components = $assets->getAlpineComponents(['getodden/mail']);
-        $styles = $assets->getStyles(['getodden/mail']);
+        $components = $assets->getAlpineComponents(['ommicom/mail']);
+        $styles = $assets->getStyles(['ommicom/mail']);
 
         $this->assertCount(1, $components);
         $this->assertInstanceOf(AlpineComponent::class, $components[0]);
-        $this->assertSame('odden-mail-editor', $components[0]->getId());
+        $this->assertSame('ommicom-mail-editor', $components[0]->getId());
         $this->assertCount(1, $styles);
         $this->assertInstanceOf(Css::class, $styles[0]);
         $this->assertFileExists($components[0]->getPath());

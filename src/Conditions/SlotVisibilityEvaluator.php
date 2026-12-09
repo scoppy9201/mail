@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Conditions;
+namespace Ommicom\MailBuilder\Conditions;
 
 use Illuminate\Support\Arr;
-use Odden\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Data\EmailSlot;
 
 class SlotVisibilityEvaluator
 {

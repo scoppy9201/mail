@@ -6,3 +6,8 @@ composer.lock
 /phpstan.neon
 .DS_Store
 .idea
+node_modules/
+dist/
+/sdks/dotnet/**/bin/
+/sdks/dotnet/**/obj/
+.npm-cache/

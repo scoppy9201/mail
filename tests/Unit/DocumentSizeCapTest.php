@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Editor\PreviewRenderer;
-use Odden\MailBuilder\Exceptions\DocumentTooLargeException;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Editor\PreviewRenderer;
+use Ommicom\MailBuilder\Exceptions\DocumentTooLargeException;
+use Ommicom\MailBuilder\Tests\TestCase;
 use RuntimeException;
 use TijsVerkoyen\CssToInlineStyles\CssToInlineStyles;
 

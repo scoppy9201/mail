@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\MergeTags;
+namespace Ommicom\MailBuilder\MergeTags;
 
 use Carbon\Carbon;
 use Illuminate\Support\Arr;

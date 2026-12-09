@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Filament\Components;
+namespace Ommicom\MailBuilder\Filament\Components;
 
 use Filament\Forms\Components\Builder\Block;
 use Filament\Forms\Components\ColorPicker;
@@ -16,11 +16,11 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Str;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Schema\FieldType;
-use Odden\MailBuilder\Schema\SlotField;
-use Odden\MailBuilder\Schema\SlotSchema;
-use Odden\MailBuilder\Schema\SlotSchemaRegistry;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Schema\FieldType;
+use Ommicom\MailBuilder\Schema\SlotField;
+use Ommicom\MailBuilder\Schema\SlotSchema;
+use Ommicom\MailBuilder\Schema\SlotSchemaRegistry;
 
 /**
  * Builds the Filament block of a slot type from its schema, so the form and the drag-and-drop editor

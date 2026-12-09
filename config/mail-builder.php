@@ -48,7 +48,7 @@ return [
     | Drag-and-Drop Editor
     |--------------------------------------------------------------------------
     |
-    | The editor (the <odden-mail-editor> element) loads the slot schema and renders its preview through two routes.
+    | The editor (the <ommicom-mail-editor> element) loads the slot schema and renders its preview through two routes.
     | They are off by default: turn them on, and put your own authentication and authorization in the middleware.
     | Anyone who can reach them can render email HTML, so never leave them public.
     |

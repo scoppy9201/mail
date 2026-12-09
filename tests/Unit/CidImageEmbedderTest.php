@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Mail\TemplateMailable;
-use Odden\MailBuilder\Tests\TestCase;
-use Odden\MailBuilder\Transport\CidImageEmbedder;
+use Ommicom\MailBuilder\Mail\TemplateMailable;
+use Ommicom\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Transport\CidImageEmbedder;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class CidImageEmbedderTest extends TestCase

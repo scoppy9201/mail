@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Support;
+namespace Ommicom\MailBuilder\Tests\Support;
 
-use Odden\MailBuilder\Schema\FieldType;
-use Odden\MailBuilder\Schema\SlotField;
-use Odden\MailBuilder\Schema\SlotSchema;
+use Ommicom\MailBuilder\Schema\FieldType;
+use Ommicom\MailBuilder\Schema\SlotField;
+use Ommicom\MailBuilder\Schema\SlotSchema;
 
 class IconSlot extends SpotlightSlot
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Support;
+namespace Ommicom\MailBuilder\Support;
 
 final class MergeTagGuard
 {

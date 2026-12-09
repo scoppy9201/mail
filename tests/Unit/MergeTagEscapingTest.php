@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Mail\TemplateMailable;
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\MergeTags\MergeTagInterpolator;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Mail\TemplateMailable;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\MergeTags\MergeTagInterpolator;
 
 it('leaves values as they are unless asked to escape', function (): void {
     $interpolator = new MergeTagInterpolator;

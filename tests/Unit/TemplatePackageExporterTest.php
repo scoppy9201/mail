@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Exporters\TemplatePackageExporter;
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Exporters\TemplatePackageExporter;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\Tests\TestCase;
 use ZipArchive;
 
 class TemplatePackageExporterTest extends TestCase

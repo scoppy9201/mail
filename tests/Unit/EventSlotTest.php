@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Compilers\PlainTextExtractor;
-use Odden\MailBuilder\Conditions\SlotVisibilityEvaluator;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Enums\SlotGroup;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Schema\SlotSchemaRegistry;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Compilers\PlainTextExtractor;
+use Ommicom\MailBuilder\Conditions\SlotVisibilityEvaluator;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Enums\SlotGroup;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Schema\SlotSchemaRegistry;
+use Ommicom\MailBuilder\Tests\TestCase;
 
 class EventSlotTest extends TestCase
 {

@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Schema\FieldType;
-use Odden\MailBuilder\Schema\SlotField;
-use Odden\MailBuilder\Schema\SlotRegistry;
-use Odden\MailBuilder\Schema\SlotSchema;
-use Odden\MailBuilder\Schema\SlotSchemaRegistry;
-use Odden\MailBuilder\Support\SafeColor;
-use Odden\MailBuilder\Support\SafeUrl;
-use Odden\MailBuilder\Tests\Support\LinkSlot;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Schema\FieldType;
+use Ommicom\MailBuilder\Schema\SlotField;
+use Ommicom\MailBuilder\Schema\SlotRegistry;
+use Ommicom\MailBuilder\Schema\SlotSchema;
+use Ommicom\MailBuilder\Schema\SlotSchemaRegistry;
+use Ommicom\MailBuilder\Support\SafeColor;
+use Ommicom\MailBuilder\Support\SafeUrl;
+use Ommicom\MailBuilder\Tests\Support\LinkSlot;
+use Ommicom\MailBuilder\Tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class InputHardeningTest extends TestCase

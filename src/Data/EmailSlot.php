@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Data;
+namespace Ommicom\MailBuilder\Data;
 
 use Illuminate\Support\Arr;
 use InvalidArgumentException;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Schema\CustomSlotType;
-use Odden\MailBuilder\Schema\SlotRegistry;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Schema\CustomSlotType;
+use Ommicom\MailBuilder\Schema\SlotRegistry;
 
 class EmailSlot
 {

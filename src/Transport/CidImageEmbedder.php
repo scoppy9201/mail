@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Transport;
+namespace Ommicom\MailBuilder\Transport;
 
-use Odden\MailBuilder\Support\SafeUrl;
+use Ommicom\MailBuilder\Support\SafeUrl;
 
 class CidImageEmbedder
 {

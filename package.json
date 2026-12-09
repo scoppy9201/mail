@@ -1,5 +1,5 @@
 {
-    "name": "getodden-mail-editor",
+    "name": "ommicom-mail-editor",
     "private": true,
     "type": "module",
     "description": "Tests for the drag-and-drop editor shipped in resources/js/editor.",

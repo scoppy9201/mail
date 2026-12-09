@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Filament\Components;
+namespace Ommicom\MailBuilder\Filament\Components;
 
 use Closure;
 use Filament\Forms\Components\Field;
 use Filament\Support\Components\Attributes\ExposedLivewireMethod;
 use Livewire\Attributes\Renderless;
-use Odden\MailBuilder\Editor\PreviewRenderer;
+use Ommicom\MailBuilder\Editor\PreviewRenderer;
 
 /**
  * A Filament form field with the drag-and-drop email editor.

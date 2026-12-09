@@ -1,18 +1,28 @@
-/* The drag-and-drop email editor. Everything is scoped to .ome, so it does not touch the host app's styles. */
+/* The drag-and-drop email editor. Everything is scoped to .ome, so it does not touch the host app's styles.
+   Theme it with the --ome-* variables on .ome or any parent. */
 
-odden-mail-editor {
+ommicom-mail-editor {
     display: block;
 }
 
 .ome {
-    --ome-ink: #1e293b;
-    --ome-muted: #64748b;
-    --ome-line: #e2e8f0;
+    --ome-ink: #15180f;
+    --ome-muted: #646b5e;
+    --ome-faint: #9aa192;
+    --ome-line: #e6e9e1;
+    --ome-line-strong: #d3d8cc;
     --ome-surface: #ffffff;
-    --ome-canvas: #f1f5f9;
-    --ome-accent: #7c3aed;
-    --ome-accent-soft: rgba(124, 58, 237, 0.1);
-    --ome-danger: #b91c1c;
+    --ome-subtle: #f7f8f4;
+    --ome-canvas: #eef1ea;
+    --ome-accent: #4f8a2a;
+    --ome-accent-strong: #3f7420;
+    --ome-accent-soft: #eef6e6;
+    --ome-accent-ring: rgba(79, 138, 42, 0.28);
+    --ome-dark: #15180f;
+    --ome-danger: #b42318;
+    --ome-warn: #b7791f;
+    --ome-radius: 10px;
+    --ome-shadow: 0 1px 2px rgba(21, 24, 15, 0.06), 0 8px 24px -12px rgba(21, 24, 15, 0.18);
 
     color: var(--ome-ink);
     color-scheme: light;
@@ -20,8 +30,8 @@ odden-mail-editor {
     flex-direction: column;
     background: var(--ome-surface);
     border: 1px solid var(--ome-line);
-    border-radius: 12px;
-    font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    border-radius: 14px;
+    font: 13.5px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     min-height: 560px;
     overflow: hidden;
 }
@@ -32,13 +42,53 @@ odden-mail-editor {
     box-sizing: border-box;
 }
 
+/* Top bar */
+
 .ome-bar {
     align-items: center;
     background: var(--ome-surface);
     border-bottom: 1px solid var(--ome-line);
     display: flex;
-    gap: 8px;
+    gap: 10px;
     padding: 8px 12px;
+}
+
+.ome-bar-group {
+    display: flex;
+    gap: 4px;
+}
+
+.ome-bar-end {
+    align-items: center;
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.ome-segmented {
+    background: var(--ome-subtle);
+    border: 1px solid var(--ome-line);
+    border-radius: 9px;
+    display: inline-flex;
+    gap: 2px;
+    margin-inline: auto;
+    padding: 2px;
+}
+
+.ome .ome-seg {
+    background: transparent;
+    border: 0;
+    border-radius: 7px;
+    color: var(--ome-muted);
+    font-weight: 600;
+    min-height: 28px;
+    padding: 2px 14px;
+}
+
+.ome .ome-seg[aria-pressed='true'] {
+    background: var(--ome-surface);
+    box-shadow: 0 1px 2px rgba(21, 24, 15, 0.12);
+    color: var(--ome-ink);
 }
 
 .ome-divider {
@@ -47,16 +97,26 @@ odden-mail-editor {
     width: 1px;
 }
 
-.ome-status {
+.ome-status,
+.ome-count {
     color: var(--ome-muted);
     font-size: 12px;
-    margin-left: auto;
 }
+
+.ome-count:not(:empty) {
+    background: var(--ome-subtle);
+    border: 1px solid var(--ome-line);
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+    padding: 1px 9px;
+}
+
+/* Layout */
 
 .ome-body {
     display: grid;
     flex: 1;
-    grid-template-columns: 240px minmax(0, 1fr) 320px;
+    grid-template-columns: 252px minmax(0, 1fr) 320px;
     min-height: 0;
 }
 
@@ -65,6 +125,8 @@ odden-mail-editor {
     background: var(--ome-surface);
     overflow-y: auto;
     padding: 12px;
+    scrollbar-color: var(--ome-line-strong) transparent;
+    scrollbar-width: thin;
 }
 
 .ome-left {
@@ -79,7 +141,7 @@ odden-mail-editor {
     color: var(--ome-muted);
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     margin: 4px 0 8px;
     text-transform: uppercase;
 }
@@ -89,10 +151,12 @@ odden-mail-editor {
 }
 
 .ome-canvas {
-    background: var(--ome-canvas);
+    background-color: var(--ome-canvas);
+    background-image: radial-gradient(rgba(21, 24, 15, 0.09) 1px, transparent 1px);
+    background-size: 16px 16px;
     min-width: 0;
     overflow: auto;
-    padding: 20px;
+    padding: 28px 24px 40px;
 }
 
 /* Buttons */
@@ -107,17 +171,26 @@ odden-mail-editor {
     color: var(--ome-ink);
     cursor: pointer;
     font: inherit;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
 }
 
 .ome-button {
+    align-items: center;
+    display: inline-flex;
+    gap: 6px;
     min-height: 32px;
     padding: 4px 12px;
+}
+
+.ome-button-icon span[aria-hidden] {
+    font-size: 15px;
+    line-height: 1;
 }
 
 .ome-button[aria-pressed='true'] {
     background: var(--ome-accent-soft);
     border-color: var(--ome-accent);
-    color: var(--ome-accent);
+    color: var(--ome-accent-strong);
 }
 
 .ome-button-quiet {
@@ -136,8 +209,8 @@ odden-mail-editor {
 .ome-button:hover:not(:disabled),
 .ome-icon-button:hover:not(:disabled),
 .ome-structure-select:hover {
-    background: #f8fafc;
-    border-color: #cbd5e1;
+    background: var(--ome-subtle);
+    border-color: var(--ome-line-strong);
 }
 
 .ome button:disabled {
@@ -150,14 +223,15 @@ odden-mail-editor {
     outline-offset: 2px;
 }
 
-/* Palette */
+/* Left tabs */
 
 .ome-tabs {
-    background: var(--ome-canvas);
-    border-radius: 8px;
+    background: var(--ome-subtle);
+    border: 1px solid var(--ome-line);
+    border-radius: 9px;
     display: grid;
     gap: 2px;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     margin-bottom: 12px;
     padding: 2px;
 }
@@ -165,22 +239,32 @@ odden-mail-editor {
 .ome-tab {
     background: transparent;
     border: 0;
-    border-radius: 6px;
+    border-radius: 7px;
     color: var(--ome-muted);
     cursor: pointer;
     font: inherit;
+    font-size: 12.5px;
     font-weight: 600;
     min-height: 30px;
+    padding: 0 4px;
+}
+
+.ome-tab:hover {
+    color: var(--ome-ink);
 }
 
 .ome-tab[aria-selected='true'] {
     background: var(--ome-surface);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+    box-shadow: 0 1px 2px rgba(21, 24, 15, 0.12);
     color: var(--ome-ink);
 }
 
 .ome-pane[hidden] {
     display: none;
+}
+
+.ome-pane-intro {
+    margin: 0 0 12px;
 }
 
 .ome-search {
@@ -189,17 +273,19 @@ odden-mail-editor {
 }
 
 .ome-group-heading {
-    color: var(--ome-muted);
-    font-size: 11px;
+    color: var(--ome-faint);
+    font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    margin: 14px 0 6px;
+    letter-spacing: 0.1em;
+    margin: 16px 0 8px;
     text-transform: uppercase;
 }
 
 .ome-palette-group:first-child .ome-group-heading {
     margin-top: 0;
 }
+
+/* Block tiles */
 
 .ome-tiles {
     display: grid;
@@ -211,35 +297,49 @@ odden-mail-editor {
     align-items: center;
     background: var(--ome-surface);
     border: 1px solid var(--ome-line);
-    border-radius: 8px;
+    border-radius: var(--ome-radius);
     color: var(--ome-ink);
     cursor: grab;
     display: flex;
     flex-direction: column;
     font: inherit;
     font-size: 12px;
-    gap: 6px;
+    font-weight: 500;
+    gap: 7px;
     justify-content: center;
-    min-height: 72px;
+    min-height: 76px;
     padding: 10px 6px;
     text-align: center;
     touch-action: none;
+    transition: border-color 0.12s, box-shadow 0.12s, transform 0.12s;
     user-select: none;
 }
 
 .ome-tile:hover {
-    background: var(--ome-accent-soft);
     border-color: var(--ome-accent);
+    box-shadow: 0 6px 16px -10px var(--ome-accent-ring);
+    transform: translateY(-1px);
+}
+
+.ome-tile:active {
+    cursor: grabbing;
+    transform: none;
 }
 
 .ome-tile-icon {
+    align-items: center;
+    background: var(--ome-accent-soft);
+    border-radius: 8px;
     color: var(--ome-accent);
     display: inline-flex;
+    height: 32px;
+    justify-content: center;
+    width: 32px;
 }
 
 .ome-tile-icon svg {
-    height: 24px;
-    width: 24px;
+    height: 18px;
+    width: 18px;
 }
 
 .ome-tile-label {
@@ -247,9 +347,81 @@ odden-mail-editor {
     overflow-wrap: anywhere;
 }
 
-/* Structure list */
+/* Templates */
+
+.ome-templates .ome-palette-group + .ome-palette-group .ome-group-heading {
+    margin-top: 18px;
+}
+
+.ome-template {
+    align-items: stretch;
+    background: var(--ome-surface);
+    border: 1px solid var(--ome-line);
+    border-radius: var(--ome-radius);
+    color: var(--ome-ink);
+    cursor: pointer;
+    display: grid;
+    font: inherit;
+    gap: 10px;
+    grid-template-columns: 54px 1fr;
+    margin-bottom: 8px;
+    padding: 8px;
+    text-align: left;
+    transition: border-color 0.12s, box-shadow 0.12s;
+    width: 100%;
+}
+
+.ome-template:hover {
+    border-color: var(--ome-accent);
+    box-shadow: 0 6px 16px -10px var(--ome-accent-ring);
+}
+
+.ome-template-art {
+    background: var(--t3);
+    border: 1px solid var(--ome-line);
+    border-radius: 7px;
+    display: grid;
+    gap: 3px;
+    grid-template-rows: 16px 6px 6px 1fr;
+    overflow: hidden;
+    padding: 4px;
+}
+
+.ome-template-art i {
+    border-radius: 2px;
+    display: block;
+}
+
+.ome-template-art i:nth-child(1) { background: var(--t1); }
+.ome-template-art i:nth-child(2) { background: var(--t2); width: 70%; }
+.ome-template-art i:nth-child(3) { background: var(--ome-line-strong); width: 90%; }
+.ome-template-art i:nth-child(4) { background: var(--t2); border-radius: 3px; height: 7px; margin: auto auto 0; opacity: 0.85; width: 55%; }
+
+.ome-template-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.ome-template-text strong {
+    font-size: 13px;
+}
+
+.ome-template-text span {
+    color: var(--ome-muted);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.ome-template-text small {
+    color: var(--ome-faint);
+    font-size: 11px;
+}
+
+/* Layers list */
 
 .ome-structure {
+    counter-reset: layer;
     list-style: none;
     margin: 0;
     padding: 0;
@@ -259,10 +431,21 @@ odden-mail-editor {
     align-items: center;
     border: 1px solid transparent;
     border-radius: 8px;
+    counter-increment: layer;
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    margin-bottom: 4px;
+    margin-bottom: 2px;
+    position: relative;
+}
+
+.ome-structure-item::before {
+    color: var(--ome-faint);
+    content: counter(layer, decimal-leading-zero);
+    font: 600 10.5px/1 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    left: 8px;
+    position: absolute;
+    top: 13px;
 }
 
 .ome-structure-item.is-selected {
@@ -276,9 +459,9 @@ odden-mail-editor {
     display: flex;
     flex: 1 1 100%;
     flex-direction: column;
-    min-height: 34px;
+    min-height: 36px;
     min-width: 0;
-    padding: 4px 8px;
+    padding: 6px 8px 6px 32px;
     text-align: left;
 }
 
@@ -314,6 +497,7 @@ odden-mail-editor {
     max-width: 720px;
     min-height: 120px;
     position: relative;
+    transition: max-width 0.25s ease;
     width: 100%;
 }
 
@@ -321,11 +505,16 @@ odden-mail-editor {
     max-width: 375px;
 }
 
+.ome-stage[data-device='mobile'] .ome-iframe {
+    border-radius: 18px;
+    box-shadow: 0 0 0 8px var(--ome-dark), 0 18px 40px -16px rgba(21, 24, 15, 0.45);
+}
+
 .ome-iframe {
     background: #fff;
     border: 0;
-    border-radius: 6px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+    border-radius: 8px;
+    box-shadow: var(--ome-shadow);
     display: block;
     width: 100%;
 }
@@ -337,36 +526,83 @@ odden-mail-editor {
 }
 
 .ome-box {
-    border-radius: 2px;
+    border-radius: 3px;
     cursor: pointer;
-    outline: 2px solid transparent;
-    outline-offset: -2px;
+    outline: 1.5px dashed transparent;
+    outline-offset: -1.5px;
     pointer-events: auto;
     position: absolute;
     touch-action: none;
+    transition: outline-color 0.1s, background 0.1s;
+}
+
+.ome-box::before {
+    background: var(--ome-accent);
+    border-radius: 0 0 5px 0;
+    color: #fff;
+    content: attr(data-label);
+    font: 600 10.5px/1 Inter, ui-sans-serif, system-ui, sans-serif;
+    left: 0;
+    letter-spacing: 0.02em;
+    opacity: 0;
+    padding: 4px 7px;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    transition: opacity 0.1s;
+    white-space: nowrap;
 }
 
 .ome-box:hover {
-    outline-color: rgba(124, 58, 237, 0.45);
+    background: rgba(79, 138, 42, 0.04);
+    outline-color: var(--ome-accent);
+}
+
+.ome-box:hover::before {
+    opacity: 1;
 }
 
 .ome-box.is-selected {
-    background: rgba(124, 58, 237, 0.05);
-    outline-color: var(--ome-accent);
+    background: rgba(79, 138, 42, 0.06);
+    outline: 2px solid var(--ome-accent);
+    outline-offset: -2px;
+}
+
+.ome-box.is-selected::before {
+    opacity: 0;
 }
 
 .ome-slot-toolbar {
     align-items: center;
-    background: var(--ome-surface);
-    border: 1px solid var(--ome-accent);
-    border-radius: 8px;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+    background: var(--ome-dark);
+    border-radius: 9px;
+    box-shadow: 0 8px 20px -8px rgba(21, 24, 15, 0.55);
+    color: #fff;
     display: flex;
-    gap: 4px;
-    padding: 2px 4px;
+    gap: 2px;
+    padding: 3px;
     pointer-events: auto;
     position: absolute;
     z-index: 5;
+}
+
+.ome-slot-toolbar .ome-icon-button,
+.ome-slot-toolbar .ome-handle {
+    background: transparent;
+    border-color: transparent;
+    color: #e8ede2;
+    height: 26px;
+    min-width: 26px;
+}
+
+.ome-slot-toolbar .ome-icon-button:hover:not(:disabled),
+.ome-slot-toolbar .ome-handle:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: transparent;
+}
+
+.ome-slot-toolbar .ome-icon-button:last-child:hover:not(:disabled) {
+    background: #b42318;
 }
 
 .ome-slot-toolbar[hidden] {
@@ -374,11 +610,12 @@ odden-mail-editor {
 }
 
 .ome-slot-name {
+    color: #b9e08f;
     font-size: 12px;
     font-weight: 600;
     max-width: 180px;
     overflow: hidden;
-    padding: 0 4px;
+    padding: 0 6px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -393,7 +630,8 @@ odden-mail-editor {
 
 .ome-drop {
     background: var(--ome-accent);
-    border-radius: 2px;
+    border-radius: 3px;
+    box-shadow: 0 0 0 3px var(--ome-accent-ring);
     height: 4px;
     left: 0;
     margin-top: -2px;
@@ -408,13 +646,13 @@ odden-mail-editor {
 }
 
 .ome-ghost {
-    background: var(--ome-accent);
+    background: var(--ome-dark, #15180f);
     border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.3);
+    box-shadow: 0 10px 24px -8px rgba(21, 24, 15, 0.5);
     color: #fff;
-    font: 600 13px/1 system-ui, sans-serif;
+    font: 600 13px/1 Inter, system-ui, sans-serif;
     left: 0;
-    padding: 8px 12px;
+    padding: 9px 13px;
     pointer-events: none;
     position: fixed;
     top: 0;
@@ -422,18 +660,19 @@ odden-mail-editor {
 }
 
 .ome.is-dragging,
-odden-mail-editor.is-dragging .ome {
+ommicom-mail-editor.is-dragging .ome {
     cursor: grabbing;
     user-select: none;
 }
 
 .ome-empty {
-    border: 2px dashed #cbd5e1;
-    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1.5px dashed var(--ome-line-strong);
+    border-radius: 14px;
     color: var(--ome-muted);
     margin: 0 auto 16px;
     max-width: 720px;
-    padding: 40px 16px;
+    padding: 48px 16px;
     text-align: center;
 }
 
@@ -443,8 +682,8 @@ odden-mail-editor.is-dragging .ome {
 }
 
 .ome-error {
-    background: #fef2f2;
-    border: 1px solid #fecaca;
+    background: #fef3f2;
+    border: 1px solid #fecdca;
     border-radius: 8px;
     color: var(--ome-danger);
     margin: 0 auto 12px;
@@ -452,7 +691,7 @@ odden-mail-editor.is-dragging .ome {
     padding: 8px 12px;
 }
 
-/* Property panel */
+/* Right panel */
 
 .ome-panel .ome-heading:first-child {
     color: var(--ome-ink);
@@ -461,6 +700,178 @@ odden-mail-editor.is-dragging .ome {
     text-transform: none;
 }
 
+.ome-panel-hint {
+    margin-top: 12px;
+    text-align: center;
+}
+
+.ome-document-settings {
+    border: 1px solid var(--ome-line);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+}
+
+.ome-document-settings .ome-heading,
+.ome-document-field {
+    margin: 0;
+    padding: 12px;
+}
+
+.ome-panel .ome-document-settings .ome-heading {
+    background: var(--ome-subtle);
+    color: var(--ome-muted);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.ome-document-field {
+    border-top: 1px solid var(--ome-line);
+    display: grid;
+    font-weight: 600;
+    gap: 8px;
+}
+
+.ome-field-row {
+    align-items: baseline;
+    display: flex;
+    justify-content: space-between;
+}
+
+.ome-counter {
+    color: var(--ome-faint);
+    font: 500 11px/1 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+
+.ome-counter[data-state='ok'] { color: var(--ome-accent); }
+.ome-counter[data-state='long'] { color: var(--ome-warn); }
+
+.ome-document-field input,
+.ome-document-field textarea {
+    font-weight: 400;
+    width: 100%;
+}
+
+.ome-document-field input[type='color'] {
+    background: var(--ome-surface);
+    border: 1px solid var(--ome-line);
+    border-radius: 6px;
+    height: 34px;
+    padding: 3px;
+}
+
+/* Inbox preview */
+
+.ome-inbox {
+    background: var(--ome-subtle);
+    border-top: 1px solid var(--ome-line);
+    display: grid;
+    gap: 10px;
+    grid-template-columns: 32px 1fr;
+    padding: 12px;
+}
+
+.ome-inbox-avatar {
+    align-items: center;
+    background: var(--ome-accent);
+    border-radius: 50%;
+    color: #fff;
+    display: flex;
+    font-weight: 700;
+    height: 32px;
+    justify-content: center;
+    width: 32px;
+}
+
+.ome-inbox-body {
+    display: grid;
+    min-width: 0;
+}
+
+.ome-inbox-from {
+    display: flex;
+    font-size: 12px;
+    font-weight: 700;
+    justify-content: space-between;
+}
+
+.ome-inbox-from time {
+    color: var(--ome-faint);
+    font-weight: 500;
+}
+
+.ome-inbox-subject,
+.ome-inbox-preview {
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ome-inbox-preview {
+    color: var(--ome-muted);
+}
+
+/* Merge tags */
+
+.ome-tags {
+    border-top: 1px solid var(--ome-line);
+    padding: 10px 12px 12px;
+}
+
+.ome-tags summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.ome-tag-list {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.ome-tag {
+    align-items: center;
+    background: var(--ome-surface);
+    border: 1px solid var(--ome-line);
+    border-radius: 7px;
+    color: var(--ome-ink);
+    cursor: copy;
+    display: flex;
+    font: inherit;
+    gap: 8px;
+    justify-content: space-between;
+    padding: 5px 8px;
+    text-align: left;
+}
+
+.ome-tag:hover {
+    border-color: var(--ome-accent);
+}
+
+.ome-tag code {
+    color: var(--ome-accent-strong);
+    font: 11.5px ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ome-tag span {
+    color: var(--ome-faint);
+    flex-shrink: 0;
+    font-size: 11px;
+}
+
+.ome-tag[data-copied] span::before {
+    color: var(--ome-accent);
+    content: 'Copied · ';
+}
+
+.ome-general-button {
+    margin-bottom: 12px;
+}
 .ome-field {
     margin: 0 0 12px;
 }
@@ -477,12 +888,13 @@ odden-mail-editor.is-dragging .ome {
 
 .ome-input {
     background: var(--ome-surface);
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--ome-line-strong);
     border-radius: 8px;
     color: var(--ome-ink);
     font: inherit;
     min-height: 34px;
     padding: 6px 10px;
+    transition: border-color 0.12s, box-shadow 0.12s;
     width: 100%;
 }
 
@@ -527,7 +939,7 @@ odden-mail-editor.is-dragging .ome {
 }
 
 .ome-color {
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--ome-line-strong);
     border-radius: 8px;
     height: 34px;
     padding: 2px;
@@ -542,7 +954,7 @@ odden-mail-editor.is-dragging .ome {
 }
 
 .ome-item {
-    background: #f8fafc;
+    background: var(--ome-subtle);
     border: 1px solid var(--ome-line);
     border-radius: 8px;
     margin-bottom: 8px;
@@ -598,3 +1010,15 @@ odden-mail-editor.is-dragging .ome {
     }
 }
 
+
+.ome-input:focus {
+    border-color: var(--ome-accent);
+    box-shadow: 0 0 0 3px var(--ome-accent-ring);
+    outline: 0;
+}
+
+@media (max-width: 1180px) {
+    .ome-button-text {
+        display: none;
+    }
+}

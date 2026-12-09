@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Enums;
+namespace Ommicom\MailBuilder\Enums;
 
 /**
  * How an editor groups the slot types in its block palette. The order of the cases is the order they are shown in.

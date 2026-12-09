@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use Odden\MailBuilder\Audit\DevicePreviewService;
-use Odden\MailBuilder\Audit\DnsDeliverabilityValidator;
-use Odden\MailBuilder\Audit\ScreenshotProviderInterface;
-use Odden\MailBuilder\Compilers\EmailImageOptimizer;
-use Odden\MailBuilder\Compilers\GmailActionCompiler;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Mail\TemplateMailable;
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\Themes\FontManager;
+use Ommicom\MailBuilder\Audit\DevicePreviewService;
+use Ommicom\MailBuilder\Audit\DnsDeliverabilityValidator;
+use Ommicom\MailBuilder\Audit\ScreenshotProviderInterface;
+use Ommicom\MailBuilder\Compilers\EmailImageOptimizer;
+use Ommicom\MailBuilder\Compilers\GmailActionCompiler;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Mail\TemplateMailable;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\Themes\FontManager;
 
 it('generates Schema.org JSON-LD scripts for Gmail Quick Actions', function () {
     $compiler = GmailActionCompiler::make()

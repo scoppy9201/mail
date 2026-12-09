@@ -1,0 +1,15 @@
+{
+    "name": "@ommicom/mail-react",
+    "version": "0.1.0",
+    "description": "React hooks and components for Ommicom Mail: render and preview emails in your UI.",
+    "license": "MIT",
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+    "files": ["dist"],
+    "scripts": { "build": "tsc -p tsconfig.json" },
+    "peerDependencies": { "react": ">=18" },
+    "dependencies": { "@ommicom/mail": "file:../node" },
+    "devDependencies": { "typescript": "5.9.3", "@types/react": "^19.0.0", "react": "^19.0.0" }
+}

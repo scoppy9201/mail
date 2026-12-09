@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Unit;
+namespace Ommicom\MailBuilder\Tests\Unit;
 
 use Illuminate\Container\Container;
-use Odden\MailBuilder\Support\SafeUrl;
+use Ommicom\MailBuilder\Support\SafeUrl;
 use PHPUnit\Framework\TestCase;
 
 class SafeUrlWithoutContainerTest extends TestCase

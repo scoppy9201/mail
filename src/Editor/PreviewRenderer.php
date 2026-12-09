@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Editor;
+namespace Ommicom\MailBuilder\Editor;
 
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Exceptions\DocumentTooLargeException;
-use Odden\MailBuilder\Exceptions\InvalidMergeTagStructureException;
-use Odden\MailBuilder\Exceptions\RawHtmlTooLargeException;
-use Odden\MailBuilder\Schema\SlotRegistry;
-use Odden\MailBuilder\Support\BlockMergeTags;
-use Odden\MailBuilder\Support\SlotDataSanitizer;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Exceptions\DocumentTooLargeException;
+use Ommicom\MailBuilder\Exceptions\InvalidMergeTagStructureException;
+use Ommicom\MailBuilder\Exceptions\RawHtmlTooLargeException;
+use Ommicom\MailBuilder\Schema\SlotRegistry;
+use Ommicom\MailBuilder\Support\BlockMergeTags;
+use Ommicom\MailBuilder\Support\SlotDataSanitizer;
 
 /**
  * Renders the editor's preview: validates a document the browser sent, and compiles it with a marker on each slot.
@@ -32,7 +32,7 @@ final class PreviewRenderer
      *
      * @throws ValidationException
      */
-    public function render(array $payload): string
+    public function render(array $payload, bool $editorMarkers = true): string
     {
         /** @var array<string, mixed> $data */
         $data = Validator::make($payload, [
@@ -49,7 +49,7 @@ final class PreviewRenderer
         $document = EmailDocument::fromArray($data);
 
         try {
-            return $this->compiler->compileDocument($document, ['editor_markers' => true, 'fetch_feeds' => false]);
+            return $this->compiler->compileDocument($document, ['editor_markers' => $editorMarkers, 'fetch_feeds' => false]);
         } catch (RawHtmlTooLargeException $exception) {
             throw ValidationException::withMessages([$this->offendingSlot($document) => [$exception->getMessage()]]);
         } catch (DocumentTooLargeException $exception) {

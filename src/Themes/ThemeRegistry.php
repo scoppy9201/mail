@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Themes;
+namespace Ommicom\MailBuilder\Themes;
 
 class ThemeRegistry
 {

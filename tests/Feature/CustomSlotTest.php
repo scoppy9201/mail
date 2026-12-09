@@ -2,28 +2,28 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Feature;
+namespace Ommicom\MailBuilder\Tests\Feature;
 
 use Filament\Schemas\Components\Component;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
-use Odden\MailBuilder\Audit\EmailPreFlightAuditor;
-use Odden\MailBuilder\Compilers\AmpEmailCompiler;
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Compilers\PlainTextExtractor;
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Editor\PreviewRenderer;
-use Odden\MailBuilder\Enums\SlotGroup;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Filament\Components\EmailSlotBuilder;
-use Odden\MailBuilder\Schema\CustomSlotType;
-use Odden\MailBuilder\Schema\SlotRegistry;
-use Odden\MailBuilder\Schema\SlotSchemaRegistry;
-use Odden\MailBuilder\Tests\Support\MismatchedSchemaSlot;
-use Odden\MailBuilder\Tests\Support\PlainTextSpotlightSlot;
-use Odden\MailBuilder\Tests\Support\SpotlightSlot;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\Audit\EmailPreFlightAuditor;
+use Ommicom\MailBuilder\Compilers\AmpEmailCompiler;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Compilers\PlainTextExtractor;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Editor\PreviewRenderer;
+use Ommicom\MailBuilder\Enums\SlotGroup;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Filament\Components\EmailSlotBuilder;
+use Ommicom\MailBuilder\Schema\CustomSlotType;
+use Ommicom\MailBuilder\Schema\SlotRegistry;
+use Ommicom\MailBuilder\Schema\SlotSchemaRegistry;
+use Ommicom\MailBuilder\Tests\Support\MismatchedSchemaSlot;
+use Ommicom\MailBuilder\Tests\Support\PlainTextSpotlightSlot;
+use Ommicom\MailBuilder\Tests\Support\SpotlightSlot;
+use Ommicom\MailBuilder\Tests\TestCase;
 use ReflectionProperty;
 
 class CustomSlotTest extends TestCase

@@ -646,11 +646,186 @@ const ICONS = {
 /** Shown for a schema whose icon key is not in the set above. */
 const FALLBACK_ICON = 'squares-2x2';
 
-// ---- odden-mail-editor.js
-// <odden-mail-editor>: a drag-and-drop editor for the email slots of getodden/mail.
+// ---- templates.js
+// Ready-made emails for the Templates tab: each one is a complete document (subject, preview text and slots) that uses
+// only built-in blocks, so it renders on any server. Merge tags such as {{contact.first_name}} are kept as written.
+
+const footer = {
+    type: 'footer',
+    data: {
+        company_name: '{{company.name}}',
+        address: '{{company.address}}',
+        unsubscribe_url: '{{unsubscribe_url}}',
+        preferences_url: '{{preferences_url}}',
+    },
+};
+
+const TEMPLATE_CATEGORIES = ['Onboarding', 'Newsletter', 'Promotion', 'Lifecycle', 'Events'];
+
+const TEMPLATES = [
+    {
+        id: 'welcome',
+        name: 'Welcome',
+        category: 'Onboarding',
+        description: 'Greet new sign-ups and point them to the first step.',
+        colors: ['#13210d', '#4f8a2a', '#f4f8f0'],
+        document: {
+            subject: 'Welcome to {{company.name}}, {{contact.first_name | default: "there"}} 👋',
+            preview_text: 'Your account is ready. Here are three things to try first.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}', tagline: 'Getting started' } },
+                { type: 'hero', data: { badge: 'Welcome aboard', title: 'Hi {{contact.first_name | default: "there"}}, you are in.', subtitle: 'Your workspace is ready. It takes about five minutes to send your first campaign.', button_text: 'Open your dashboard', button_url: 'https://example.com/app', bg_color: '#13210d', text_color: '#ffffff', button_style: 'success' } },
+                { type: 'features', data: { heading: 'Three things to try first', items: [
+                    { icon: '🎨', title: 'Pick a template', text: 'Start from a ready-made email and make it yours.' },
+                    { icon: '👥', title: 'Import your contacts', text: 'Upload a CSV or connect your CRM.' },
+                    { icon: '🚀', title: 'Send a test', text: 'Check it on your phone before it goes out.' },
+                ] } },
+                { type: 'button', data: { text: 'Take the 2-minute tour', url: 'https://example.com/tour', style: 'outline', align: 'center' } },
+                { type: 'body_text', data: { content: '<p>Questions? Just reply to this email. A real person reads every message.</p><p>— The {{company.name}} team</p>', align: 'left' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'newsletter',
+        name: 'Monthly newsletter',
+        category: 'Newsletter',
+        description: 'A lead story, product news and numbers worth sharing.',
+        colors: ['#ffffff', '#1f2937', '#4f8a2a'],
+        document: {
+            subject: 'What’s new in {{date.month}}: 3 updates you’ll actually use',
+            preview_text: 'Faster editor, smarter audits and a new template gallery.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}', tagline: 'Monthly update', show_date: true, web_view_url: '{{web_view_url}}' } },
+                { type: 'image_banner', data: { image_url: 'https://placehold.co/1200x500/13210d/89c55a?text=This+month', alt_text: 'This month at {{company.name}}', link_url: 'https://example.com/blog', border_radius: '8px' } },
+                { type: 'body_text', data: { content: '<h2>The editor got a lot faster</h2><p>Hi {{contact.first_name | default: "there"}}, this month we rebuilt the preview so changes show up as you type, even in long emails.</p>' } },
+                { type: 'two_column', data: { left_title: 'Smarter audits', left_body: 'Every email now gets a deliverability score before it goes out.', left_button_text: 'Read more', left_button_url: 'https://example.com/audits', right_title: 'Template gallery', right_body: 'Seven ready-made emails for the moments that matter.', right_button_text: 'Browse', right_button_url: 'https://example.com/templates' } },
+                { type: 'stat_box', data: { heading: 'By the numbers', stats: [
+                    { value: '2.4×', label: 'faster preview', change: '' },
+                    { value: '31', label: 'blocks', change: '+4' },
+                ] } },
+                { type: 'social_links', data: { links: [
+                    { network: 'LinkedIn', url: 'https://linkedin.com' },
+                    { network: 'YouTube', url: 'https://youtube.com' },
+                    { network: 'Website', url: 'https://example.com' },
+                ], align: 'center' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'launch',
+        name: 'Product launch',
+        category: 'Promotion',
+        description: 'Announce something new with a hero, benefits and one clear call to action.',
+        colors: ['#0f172a', '#89c55a', '#ffffff'],
+        document: {
+            subject: 'Introducing {{product.name}} — built for teams like yours',
+            preview_text: 'Available today. See what it can do in 60 seconds.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}' } },
+                { type: 'hero', data: { badge: 'New', title: 'Meet {{product.name}}', subtitle: 'Everything you asked for, in one place. Available today for every plan.', button_text: 'See it in action', button_url: 'https://example.com/launch', bg_color: '#0f172a', text_color: '#ffffff', button_style: 'success', hero_image: 'https://placehold.co/1100x600/0f172a/89c55a?text=Product' } },
+                { type: 'features', data: { heading: 'Why teams switch', items: [
+                    { icon: '⚡', title: 'Set up in minutes', text: 'No code and no migration project.' },
+                    { icon: '🔒', title: 'Secure by default', text: 'SSO, audit logs and role-based access.' },
+                    { icon: '📈', title: 'Results you can measure', text: 'Built-in reports for every campaign.' },
+                ] } },
+                { type: 'testimonial', data: { quote: 'We moved our whole team over in an afternoon. Nobody wants to go back.', author: 'Linh Tran', role: 'Head of Growth', company: 'Northwind', rating: '5' } },
+                { type: 'button', data: { text: 'Start free trial', url: 'https://example.com/signup', style: 'primary', align: 'center' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'flash-sale',
+        name: 'Flash sale',
+        category: 'Promotion',
+        description: 'Coupon, countdown and best sellers to drive urgent purchases.',
+        colors: ['#7f1d1d', '#f59e0b', '#fff7ed'],
+        document: {
+            subject: '⏰ 48 hours only: {{offer.discount | default: "30%"}} off everything',
+            preview_text: 'Your code is inside. Ends Sunday at midnight.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}', tagline: 'Members only' } },
+                { type: 'countdown_timer', data: { badge: 'Flash sale', heading: '30% off everything', deadline_text: 'Ends Sunday at 23:59', subtext: 'No minimum spend. Free shipping over $50.', button_text: 'Shop the sale', button_url: 'https://example.com/sale' } },
+                { type: 'coupon_code', data: { headline: 'Your personal code', discount_badge: '30% OFF', code: 'FLASH30', expires_at: 'Sunday 23:59', description: 'Apply at checkout. One use per customer.', button_text: 'Use my code', button_url: 'https://example.com/sale?code=FLASH30' } },
+                { type: 'product_catalog', data: { section_title: 'Best sellers', section_subtitle: 'Going fast — grab yours before they are gone.', columns: '2', show_badges: true, products: [
+                    { title: 'Everyday Tote', price: '$42', compare_at_price: '$60', savings_badge: '-30%', stock_badge: 'Low stock', image_url: 'https://placehold.co/600x600/fff7ed/7f1d1d?text=Tote', button_text: 'Buy now', button_url: 'https://example.com/p/tote', description: 'Water-resistant canvas.' },
+                    { title: 'Desk Lamp', price: '$56', compare_at_price: '$80', savings_badge: '-30%', stock_badge: '', image_url: 'https://placehold.co/600x600/fff7ed/7f1d1d?text=Lamp', button_text: 'Buy now', button_url: 'https://example.com/p/lamp', description: 'Warm, dimmable light.' },
+                ] } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'abandoned-cart',
+        name: 'Abandoned cart',
+        category: 'Lifecycle',
+        description: 'Remind shoppers what they left behind, with a gentle nudge.',
+        colors: ['#ffffff', '#111827', '#4f8a2a'],
+        document: {
+            subject: '{{contact.first_name | default: "Hey"}}, you left something behind',
+            preview_text: 'Your cart is saved — and it is still in stock.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}' } },
+                { type: 'body_text', data: { content: '<h2>Still thinking it over?</h2><p>We saved your cart so you can pick up right where you left off.</p>', align: 'center' } },
+                { type: 'product_catalog', data: { section_title: 'In your cart', columns: '1', show_badges: false, products: [
+                    { title: '{{cart.item_name | default: "Your item"}}', price: '{{cart.item_price}}', compare_at_price: '', savings_badge: '', stock_badge: 'In stock', image_url: 'https://placehold.co/600x400/f3f4f6/111827?text=Item', button_text: 'Return to cart', button_url: '{{cart.url}}', description: '' },
+                ] } },
+                { type: 'button', data: { text: 'Complete my order', url: '{{cart.url}}', style: 'primary', align: 'center' } },
+                { type: 'accordion', data: { heading: 'Good to know', items: [
+                    { title: 'Free returns', content: '30 days, no questions asked.' },
+                    { title: 'Secure checkout', content: 'Pay with card, Apple Pay or Google Pay.' },
+                ] } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'event',
+        name: 'Event invitation',
+        category: 'Events',
+        description: 'Invite people to a webinar or meetup, with date, place and RSVP.',
+        colors: ['#1e1b4b', '#89c55a', '#eef2ff'],
+        document: {
+            subject: 'You’re invited: {{event.name | default: "Live product walkthrough"}}',
+            preview_text: 'Save your seat — spots are limited.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}', tagline: 'Events' } },
+                { type: 'hero', data: { badge: 'Live webinar', title: 'Build better emails, live', subtitle: 'A 45-minute walkthrough with Q&A. Bring your hardest email.', button_text: 'Save my seat', button_url: 'https://example.com/rsvp', bg_color: '#1e1b4b', text_color: '#ffffff', button_style: 'success' } },
+                { type: 'event', data: { title: 'Build better emails, live', date: 'Thursday, 18 December', time: '16:00 – 16:45 (GMT+7)', location: 'Online · link sent after you register', description: 'We will build a newsletter from scratch and audit it live.', button_text: 'Register free', button_url: 'https://example.com/rsvp' } },
+                { type: 'labeled_divider', data: { label: 'Speakers' } },
+                { type: 'testimonial', data: { quote: 'I will show the five checks that keep our emails out of spam folders.', author: 'Minh Pham', role: 'Deliverability lead', company: '{{company.name}}' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'feedback',
+        name: 'Feedback request',
+        category: 'Lifecycle',
+        description: 'Ask for a one-click rating after a purchase or support ticket.',
+        colors: ['#ffffff', '#4f8a2a', '#f4f8f0'],
+        document: {
+            subject: 'Quick question, {{contact.first_name | default: "there"}}: how did we do?',
+            preview_text: 'One click. That is all it takes.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}' } },
+                { type: 'body_text', data: { content: '<h2>How likely are you to recommend us?</h2><p>Your answer goes straight to the team, and it takes one click.</p>', align: 'center' } },
+                { type: 'rating_bar', data: { question: 'How likely are you to recommend {{company.name}} to a friend?', scale_type: '10', base_url: 'https://example.com/nps?score=', low_label: 'Not likely', high_label: 'Very likely' } },
+                { type: 'body_text', data: { content: '<p>Thank you for helping us get better.</p>', align: 'center' } },
+                footer,
+            ],
+        },
+    },
+];
+
+// ---- ommicom-mail-editor.js
+// <ommicom-mail-editor>: a drag-and-drop editor for the email slots of ommicom/mail.
 //
 // It edits the slot document as data and never edits HTML: the server renders the preview with the same compiler that
 // builds the email, so what you see is what is sent. See the README for the attributes, properties and events.
+
 
 
 
@@ -661,6 +836,17 @@ const STYLESHEET = null;
 const RENDER_DELAY_MS = 250;
 const DRAG_THRESHOLD_PX = 5;
 const SCROLL_EDGE_PX = 70;
+const TABS = ['blocks', 'templates', 'structure'];
+const SUBJECT_IDEAL = 60;
+const PREVIEW_IDEAL = 90;
+const MERGE_TAGS = [
+    ['{{contact.first_name}}', 'First name'],
+    ['{{contact.first_name | default: "there"}}', 'First name, with fallback'],
+    ['{{contact.email}}', 'Email address'],
+    ['{{company.name}}', 'Your company'],
+    ['{{unsubscribe_url}}', 'Unsubscribe link'],
+    ['{{web_view_url}}', 'View in browser link'],
+];
 
 /** The default adapter: the two routes of the package (`mail-builder.editor.routes`). */
 function fetchAdapter(element) {
@@ -697,7 +883,7 @@ function fetchAdapter(element) {
     };
 }
 
-class OddenMailEditor extends HTMLElement {
+class OmmicomMailEditor extends HTMLElement {
     #adapter = null;
     #schema = new Map();
     #groups = [];
@@ -814,8 +1000,8 @@ class OddenMailEditor extends HTMLElement {
 
     #injectStyles() {
         // A bundled build has no stylesheet next to it (STYLESHEET is null): the host page loads the CSS itself.
-        if (STYLESHEET && !document.querySelector(`link[data-odden-mail-editor]`)) {
-            document.head.append(h('link', { rel: 'stylesheet', href: STYLESHEET, 'data-odden-mail-editor': '' }));
+        if (STYLESHEET && !document.querySelector(`link[data-ommicom-mail-editor]`)) {
+            document.head.append(h('link', { rel: 'stylesheet', href: STYLESHEET, 'data-ommicom-mail-editor': '' }));
         }
     }
 
@@ -826,10 +1012,11 @@ class OddenMailEditor extends HTMLElement {
 
         const refs = this.#refs;
 
-        refs.undo = h('button', { type: 'button', class: 'ome-button', onclick: () => this.#undo() }, 'Undo');
-        refs.redo = h('button', { type: 'button', class: 'ome-button', onclick: () => this.#redo() }, 'Redo');
-        refs.desktop = h('button', { type: 'button', class: 'ome-button', 'aria-pressed': 'true', onclick: () => this.#setDevice('desktop') }, 'Desktop');
-        refs.mobile = h('button', { type: 'button', class: 'ome-button', 'aria-pressed': 'false', onclick: () => this.#setDevice('mobile') }, 'Mobile');
+        refs.undo = h('button', { type: 'button', class: 'ome-button ome-button-icon', title: 'Undo (Ctrl+Z)', onclick: () => this.#undo() }, h('span', { 'aria-hidden': 'true' }, '↶'), h('span', { class: 'ome-button-text' }, 'Undo'));
+        refs.redo = h('button', { type: 'button', class: 'ome-button ome-button-icon', title: 'Redo (Ctrl+Shift+Z)', onclick: () => this.#redo() }, h('span', { 'aria-hidden': 'true' }, '↷'), h('span', { class: 'ome-button-text' }, 'Redo'));
+        refs.desktop = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'true', onclick: () => this.#setDevice('desktop') }, 'Desktop');
+        refs.mobile = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'false', onclick: () => this.#setDevice('mobile') }, 'Mobile');
+        refs.count = h('span', { class: 'ome-count' });
         refs.status = h('span', { class: 'ome-status', role: 'status' });
         refs.live = h('div', { class: 'ome-sr-only', 'aria-live': 'polite', 'aria-atomic': 'true' });
         refs.palette = h('div', { class: 'ome-palette' });
@@ -837,8 +1024,11 @@ class OddenMailEditor extends HTMLElement {
         refs.noMatch = h('p', { class: 'ome-help', hidden: true }, 'No block matches your search.');
         refs.structure = h('ol', { class: 'ome-structure' });
         refs.tabBlocks = h('button', { type: 'button', role: 'tab', id: 'ome-tab-blocks', class: 'ome-tab', 'aria-selected': 'true', 'aria-controls': 'ome-pane-blocks', onclick: () => this.#setTab('blocks') }, 'Blocks');
-        refs.tabStructure = h('button', { type: 'button', role: 'tab', id: 'ome-tab-structure', class: 'ome-tab', 'aria-selected': 'false', 'aria-controls': 'ome-pane-structure', tabindex: '-1', onclick: () => this.#setTab('structure') }, 'Structure');
-        refs.tabs = h('div', { class: 'ome-tabs', role: 'tablist', 'aria-label': 'Left panel', onkeydown: (event) => this.#tabKey(event) }, refs.tabBlocks, refs.tabStructure);
+        refs.tabStructure = h('button', { type: 'button', role: 'tab', id: 'ome-tab-structure', class: 'ome-tab', 'aria-selected': 'false', 'aria-controls': 'ome-pane-structure', tabindex: '-1', onclick: () => this.#setTab('structure') }, 'Layers');
+        refs.tabTemplates = h('button', { type: 'button', role: 'tab', id: 'ome-tab-templates', class: 'ome-tab', 'aria-selected': 'false', 'aria-controls': 'ome-pane-templates', tabindex: '-1', onclick: () => this.#setTab('templates') }, 'Templates');
+        refs.tabs = h('div', { class: 'ome-tabs', role: 'tablist', 'aria-label': 'Left panel', onkeydown: (event) => this.#tabKey(event) }, refs.tabBlocks, refs.tabTemplates, refs.tabStructure);
+        refs.templates = h('div', { class: 'ome-templates' });
+        refs.templatesPane = h('div', { class: 'ome-pane', id: 'ome-pane-templates', role: 'tabpanel', 'aria-labelledby': 'ome-tab-templates', hidden: true }, h('p', { class: 'ome-help ome-pane-intro' }, 'Start from a ready-made email. Applying one replaces the blocks; Undo brings yours back.'), refs.templates);
         refs.blocksPane = h('div', { class: 'ome-pane', id: 'ome-pane-blocks', role: 'tabpanel', 'aria-labelledby': 'ome-tab-blocks' }, refs.search, refs.palette, refs.noMatch);
         refs.structurePane = h('div', { class: 'ome-pane', id: 'ome-pane-structure', role: 'tabpanel', 'aria-labelledby': 'ome-tab-structure', hidden: true }, refs.structure);
         refs.panel = h('div', { class: 'ome-panel' });
@@ -854,11 +1044,15 @@ class OddenMailEditor extends HTMLElement {
         const root = h(
             'div',
             { class: 'ome' },
-            h('div', { class: 'ome-bar' }, refs.undo, refs.redo, h('span', { class: 'ome-divider', 'aria-hidden': 'true' }), refs.desktop, refs.mobile, refs.status),
+            h('div', { class: 'ome-bar' },
+                h('div', { class: 'ome-bar-group' }, refs.undo, refs.redo),
+                h('div', { class: 'ome-segmented', role: 'group', 'aria-label': 'Preview size' }, refs.desktop, refs.mobile),
+                h('div', { class: 'ome-bar-end' }, refs.status, refs.count),
+            ),
             h(
                 'div',
                 { class: 'ome-body' },
-                h('aside', { class: 'ome-left', 'aria-label': 'Blocks and structure' }, refs.tabs, refs.blocksPane, refs.structurePane),
+                h('aside', { class: 'ome-left', 'aria-label': 'Blocks, templates and layers' }, refs.tabs, refs.blocksPane, refs.templatesPane, refs.structurePane),
                 h('main', { class: 'ome-canvas' }, refs.error, refs.empty, refs.stage),
                 h('aside', { class: 'ome-right', 'aria-label': 'Block settings' }, refs.panel),
             ),
@@ -929,6 +1123,19 @@ class OddenMailEditor extends HTMLElement {
         this.#pendingValue = null;
         this.#load(initial ?? { slots: [] });
         this.#renderPalette();
+        this.#renderTemplates();
+
+        if (this.getAttribute('initial-device') === 'mobile') {
+            this.#setDevice('mobile');
+        }
+        if (TABS.includes(this.getAttribute('initial-tab'))) {
+            this.#setTab(this.getAttribute('initial-tab'));
+        }
+        const initialBlock = this.getAttribute('initial-block');
+        const selected = this.#slots.find((slot) => slot.type === initialBlock);
+        if (selected) {
+            this.#select(selected.id);
+        }
     }
 
     #load(document) {
@@ -1016,6 +1223,10 @@ class OddenMailEditor extends HTMLElement {
 
     /** Redraw what depends on the slot list. `panel: false` keeps the open field focused while typing. */
     #refresh({ panel = true, immediate = false } = {}) {
+        if (this.#refs.count) {
+            this.#refs.count.textContent = this.#slots.length ? `${this.#slots.length} block${this.#slots.length === 1 ? '' : 's'}` : '';
+        }
+
         this.#renderStructure();
 
         if (panel) {
@@ -1100,10 +1311,10 @@ class OddenMailEditor extends HTMLElement {
         const height = Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight);
 
         this.#refs.iframe.style.height = `${height}px`;
-        this.#rects = [...doc.querySelectorAll('[data-odden-slot]')].map((node) => {
+        this.#rects = [...doc.querySelectorAll('[data-ommicom-slot]')].map((node) => {
             const rect = node.getBoundingClientRect();
 
-            return { index: Number(node.dataset.oddenSlot), top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
+            return { index: Number(node.dataset.ommicomSlot), top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
         });
 
         this.#drawOverlay();
@@ -1127,6 +1338,7 @@ class OddenMailEditor extends HTMLElement {
             const box = h('div', {
                 class: `ome-box${selected ? ' is-selected' : ''}`,
                 'data-id': id,
+                'data-label': this.#labelOf(this.#slots[indexOfSlot(this.#slots, id)] ?? { type: '' }),
                 style: `top:${rect.top}px;left:${rect.left}px;width:${rect.right - rect.left}px;height:${rect.bottom - rect.top}px`,
                 onpointerdown: (event) => this.#boxPointerDown(event, id),
             });
@@ -1306,28 +1518,80 @@ class OddenMailEditor extends HTMLElement {
     }
 
     #setTab(tab, { focus = false } = {}) {
-        const { tabBlocks, tabStructure, blocksPane, structurePane } = this.#refs;
+        const { tabBlocks, tabTemplates, tabStructure, blocksPane, templatesPane, structurePane } = this.#refs;
+        const tabs = { blocks: [tabBlocks, blocksPane], templates: [tabTemplates, templatesPane], structure: [tabStructure, structurePane] };
 
         this.#tab = tab;
-        blocksPane.hidden = tab !== 'blocks';
-        structurePane.hidden = tab !== 'structure';
 
-        for (const [name, button] of [['blocks', tabBlocks], ['structure', tabStructure]]) {
+        for (const [name, [button, pane]] of Object.entries(tabs)) {
+            pane.hidden = name !== tab;
             button.setAttribute('aria-selected', String(name === tab));
             button.tabIndex = name === tab ? 0 : -1;
         }
 
         if (focus) {
-            (tab === 'blocks' ? tabBlocks : tabStructure).focus();
+            tabs[tab][0].focus();
         }
     }
 
-    /** Arrow keys move between the two tabs, as the tabs pattern expects. */
+    /** Arrow keys, Home and End move between the tabs, as the tabs pattern expects. */
     #tabKey(event) {
-        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft' || event.key === 'Home' || event.key === 'End') {
+        const at = TABS.indexOf(this.#tab);
+        const next = { ArrowRight: (at + 1) % TABS.length, ArrowLeft: (at + TABS.length - 1) % TABS.length, Home: 0, End: TABS.length - 1 }[event.key];
+
+        if (next !== undefined) {
             event.preventDefault();
-            this.#setTab(event.key === 'ArrowLeft' || event.key === 'Home' ? 'blocks' : 'structure', { focus: true });
+            this.#setTab(TABS[next], { focus: true });
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Templates
+
+    #renderTemplates() {
+        const { templates } = this.#refs;
+
+        clear(templates);
+
+        for (const category of TEMPLATE_CATEGORIES) {
+            const items = TEMPLATES.filter((t) => t.category === category && t.document.slots.every((slot) => this.#schema.has(slot.type)));
+
+            if (items.length === 0) {
+                continue;
+            }
+
+            templates.append(h('section', { class: 'ome-palette-group' },
+                h('h3', { class: 'ome-group-heading' }, category),
+                ...items.map((template) => h('button', {
+                    type: 'button',
+                    class: 'ome-template',
+                    'data-template': template.id,
+                    'aria-label': `${template.name}: ${template.description} Apply this template.`,
+                    onclick: () => this.#applyTemplate(template),
+                },
+                h('span', { class: 'ome-template-art', 'aria-hidden': 'true', style: `--t1:${template.colors[0]};--t2:${template.colors[1]};--t3:${template.colors[2]}` },
+                    h('i'), h('i'), h('i'), h('i')),
+                h('span', { class: 'ome-template-text' },
+                    h('strong', {}, template.name),
+                    h('span', {}, template.description),
+                    h('small', {}, `${template.document.slots.length} blocks`)),
+                )),
+            ));
+        }
+    }
+
+    #applyTemplate(template) {
+        const { slots, ...base } = template.document;
+        const filled = slots.map((slot) => {
+            const slotSchema = this.#schema.get(slot.type);
+
+            return { ...slot, data: { ...(slotSchema ? defaultsFor(slotSchema) : {}), ...slot.data } };
+        });
+
+        this.#base = { ...this.#base, ...base };
+        this.#commit(fromDocument({ slots: filled }), { select: null, announce: `${template.name} template applied with ${slots.length} blocks. Undo to go back.` });
+        this.#renderPanel();
+        this.#refs.stage.closest('.ome-canvas')?.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     #labelOf(slot) {
@@ -1383,6 +1647,119 @@ class OddenMailEditor extends HTMLElement {
         }
     }
 
+    /** Subject, preview text, an inbox preview and merge tags: what decides whether the email gets opened. */
+    #renderEmailSettings(panel) {
+        const counter = (value, ideal) => {
+            const length = [...(value ?? '')].length;
+
+            return { text: `${length} / ${ideal}`, state: length === 0 ? 'empty' : length > ideal ? 'long' : 'ok' };
+        };
+        const inbox = {
+            subject: h('strong', { class: 'ome-inbox-subject' }),
+            preview: h('span', { class: 'ome-inbox-preview' }),
+        };
+        const paint = () => {
+            inbox.subject.textContent = this.#base.subject || 'Your subject line';
+            inbox.preview.textContent = this.#base.preview_text || 'Preview text shows here, after the subject.';
+        };
+        const textField = (key, label, ideal, help, rows) => {
+            const count = h('span', { class: 'ome-counter' });
+            const setCount = (value) => {
+                const { text, state } = counter(value, ideal);
+                count.textContent = text;
+                count.dataset.state = state;
+            };
+            const input = h(rows ? 'textarea' : 'input', {
+                class: 'ome-input',
+                ...(rows ? { rows } : { type: 'text' }),
+                maxlength: 255,
+                value: this.#base[key] ?? '',
+                placeholder: help,
+                oninput: (event) => {
+                    this.#base = { ...this.#base, [key]: event.currentTarget.value };
+                    setCount(event.currentTarget.value);
+                    paint();
+                    this.#sync(true);
+                },
+            });
+
+            setCount(this.#base[key]);
+
+            return h('label', { class: 'ome-document-field' }, h('span', { class: 'ome-field-row' }, label, count), input);
+        };
+        const tag = ([value, label]) => h('button', {
+            type: 'button',
+            class: 'ome-tag',
+            title: `Copy ${value}`,
+            onclick: async (event) => {
+                const button = event.currentTarget;
+                try {
+                    await navigator.clipboard.writeText(value);
+                    button.dataset.copied = 'true';
+                    this.#announce(`${label} merge tag copied.`);
+                    setTimeout(() => delete button.dataset.copied, 1200);
+                } catch {
+                    this.#announce(`Copy ${value} by hand.`);
+                }
+            },
+        }, h('code', {}, value), h('span', {}, label));
+
+        paint();
+        panel.append(h('div', { class: 'ome-document-settings ome-email-settings' },
+            h('h2', { class: 'ome-heading' }, 'Email'),
+            textField('subject', 'Subject line', SUBJECT_IDEAL, 'What is this email about?'),
+            textField('preview_text', 'Preview text', PREVIEW_IDEAL, 'The line inboxes show after the subject', 2),
+            h('div', { class: 'ome-inbox', 'aria-label': 'Inbox preview' },
+                h('span', { class: 'ome-inbox-avatar', 'aria-hidden': 'true' }, ((this.#base.from_name || 'O')[0] ?? 'O').toUpperCase()),
+                h('span', { class: 'ome-inbox-body' },
+                    h('span', { class: 'ome-inbox-from' }, this.#base.from_name || 'Your company', h('time', {}, 'now')),
+                    inbox.subject,
+                    inbox.preview)),
+            h('details', { class: 'ome-tags' },
+                h('summary', {}, 'Personalize with merge tags'),
+                h('p', { class: 'ome-help' }, 'Click to copy, then paste into any text field.'),
+                h('div', { class: 'ome-tag-list' }, ...MERGE_TAGS.map(tag))),
+        ));
+    }
+
+    #renderDocumentSettings(panel) {
+        const theme = this.#base.theme ?? {};
+        const update = (patch) => {
+            this.#base = { ...this.#base, ...patch };
+            this.#sync(true);
+            this.#scheduleRender(false);
+        };
+        const colorField = (key, label, fallback) => {
+            const color = theme[key];
+            const value = typeof color === 'string' && /^#[a-f0-9]{6}$/i.test(color) ? color : fallback;
+
+            return h('label', { class: 'ome-document-field' }, label, h('input', {
+                type: 'color',
+                value,
+                onchange: (event) => update({ theme: { ...this.#base.theme, [key]: event.currentTarget.value } }),
+            }));
+        };
+
+        panel.append(h('div', { class: 'ome-document-settings' },
+            h('h2', { class: 'ome-heading' }, 'General styles'),
+            h('label', { class: 'ome-document-field' }, 'Template width (px)', h('input', {
+                class: 'ome-input',
+                type: 'number',
+                min: 320,
+                max: 800,
+                value: theme.container_width ?? 600,
+                onchange: (event) => {
+                    const field = event.currentTarget;
+                    const value = Number.isFinite(field.valueAsNumber) ? Math.min(800, Math.max(320, field.valueAsNumber)) : 600;
+                    field.value = String(value);
+                    update({ theme: { ...this.#base.theme, container_width: value } });
+                },
+            })),
+            colorField('background_color', 'Template background', '#f8fafc'),
+            colorField('content_background_color', 'Content background', '#ffffff'),
+        ));
+    }
+
     #renderPanel() {
         const { panel } = this.#refs;
 
@@ -1391,9 +1768,23 @@ class OddenMailEditor extends HTMLElement {
         const slot = this.#slots.find((s) => s.id === this.#selectedId);
 
         if (!slot) {
-            panel.append(h('h2', { class: 'ome-heading' }, 'Block settings'), h('p', { class: 'ome-help' }, 'Select a block in the email or in the structure list to change it.'));
+            this.#renderEmailSettings(panel);
+
+            if (this.hasAttribute('document-settings')) {
+                this.#renderDocumentSettings(panel);
+            }
+
+            panel.append(h('p', { class: 'ome-help ome-panel-hint' }, 'Select a block in the email or in the Layers list to change it.'));
 
             return;
+        }
+
+        if (this.hasAttribute('document-settings')) {
+            panel.append(h('button', {
+                class: 'ome-button ome-general-button',
+                type: 'button',
+                onclick: () => this.#select(null, { focus: true }),
+            }, '← Email settings'));
         }
 
         const slotSchema = this.#schema.get(slot.type);
@@ -1628,12 +2019,12 @@ class OddenMailEditor extends HTMLElement {
     }
 }
 
-if (!customElements.get('odden-mail-editor')) {
-    customElements.define('odden-mail-editor', OddenMailEditor);
+if (!customElements.get('ommicom-mail-editor')) {
+    customElements.define('ommicom-mail-editor', OmmicomMailEditor);
 }
 
 // ---- filament-field.js
-// The Alpine component behind the Filament field (`MailEditor`): it binds the form state to <odden-mail-editor> and
+// The Alpine component behind the Filament field (`MailEditor`): it binds the form state to <ommicom-mail-editor> and
 // asks the field's PHP class for the preview, so the editor needs no routes and Filament's own authorization applies.
 //
 // Only the bundled build uses this file (see scripts/build-editor.mjs); it relies on the editor being in the same bundle.
@@ -1647,7 +2038,7 @@ function toList(state) {
     return state && typeof state === 'object' ? Object.values(state) : [];
 }
 
-export default function oddenMailEditorField({ state, key, schema, disabled }) {
+export default function ommicomMailEditorField({ state, key, schema, disabled }) {
     return {
         state,
         lastEmitted: null,

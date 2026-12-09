@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Support;
+namespace Ommicom\MailBuilder\Support;
 
-use Odden\MailBuilder\Exceptions\InvalidMergeTagStructureException;
+use Ommicom\MailBuilder\Exceptions\InvalidMergeTagStructureException;
 
 final class BlockMergeTags
 {

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Compilers;
+namespace Ommicom\MailBuilder\Compilers;
 
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Support\HtmlUrlScrubber;
-use Odden\MailBuilder\Support\RawHtmlSanitizer;
-use Odden\MailBuilder\Support\SafeColor;
-use Odden\MailBuilder\Support\SlotDataSanitizer;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Support\HtmlUrlScrubber;
+use Ommicom\MailBuilder\Support\RawHtmlSanitizer;
+use Ommicom\MailBuilder\Support\SafeColor;
+use Ommicom\MailBuilder\Support\SlotDataSanitizer;
 
 class AmpEmailCompiler
 {

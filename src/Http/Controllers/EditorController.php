@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Http\Controllers;
+namespace Ommicom\MailBuilder\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Odden\MailBuilder\Editor\PreviewRenderer;
-use Odden\MailBuilder\Schema\SlotSchemaRegistry;
+use Ommicom\MailBuilder\Editor\PreviewRenderer;
+use Ommicom\MailBuilder\Schema\SlotSchemaRegistry;
 
 /**
  * The two endpoints the drag-and-drop editor needs: the slot schema, and a preview of a document.

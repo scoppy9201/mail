@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Support;
+namespace Ommicom\MailBuilder\Tests\Support;
 
-use Odden\MailBuilder\Support\OutboundUrlGuard;
+use Ommicom\MailBuilder\Support\OutboundUrlGuard;
 
 /**
  * Resolves names without touching DNS: "localhost" to loopback, hosts starting with "internal." to a private address, everything else to a public one.

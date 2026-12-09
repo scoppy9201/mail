@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Support;
+namespace Ommicom\MailBuilder\Support;
 
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Schema\FieldType;
-use Odden\MailBuilder\Schema\SlotField;
-use Odden\MailBuilder\Schema\SlotSchemaRegistry;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Schema\FieldType;
+use Ommicom\MailBuilder\Schema\SlotField;
+use Ommicom\MailBuilder\Schema\SlotSchemaRegistry;
 
 final class SlotDataSanitizer
 {

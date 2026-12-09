@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Feature;
+namespace Ommicom\MailBuilder\Tests\Feature;
 
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\Tests\TestCase;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\Tests\TestCase;
 
 class MergeTagInlineProtectionTest extends TestCase
 {

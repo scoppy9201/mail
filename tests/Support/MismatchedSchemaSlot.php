@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Tests\Support;
+namespace Ommicom\MailBuilder\Tests\Support;
 
-use Odden\MailBuilder\Schema\SlotSchema;
+use Ommicom\MailBuilder\Schema\SlotSchema;
 
 class MismatchedSchemaSlot extends SpotlightSlot
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Mail;
+namespace Ommicom\MailBuilder\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -12,10 +12,10 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\MailBuilder;
-use Odden\MailBuilder\Support\HtmlUrlScrubber;
-use Odden\MailBuilder\Transport\CidImageEmbedder;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\MailBuilder;
+use Ommicom\MailBuilder\Support\HtmlUrlScrubber;
+use Ommicom\MailBuilder\Transport\CidImageEmbedder;
 
 class TemplateMailable extends Mailable
 {

@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Compilers;
+namespace Ommicom\MailBuilder\Compilers;
 
 use Illuminate\Contracts\View\Factory as ViewFactory;
-use Odden\MailBuilder\Data\EmailDocument;
-use Odden\MailBuilder\Data\EmailSlot;
-use Odden\MailBuilder\Enums\SlotType;
-use Odden\MailBuilder\Exceptions\DocumentTooLargeException;
-use Odden\MailBuilder\MergeTags\MergeTagInterpolator;
-use Odden\MailBuilder\Support\BlockMergeTags;
-use Odden\MailBuilder\Support\HtmlUrlScrubber;
-use Odden\MailBuilder\Support\MergeTagGuard;
-use Odden\MailBuilder\Support\OutboundUrlGuard;
-use Odden\MailBuilder\Support\PackageConfig;
-use Odden\MailBuilder\Support\SafeColor;
-use Odden\MailBuilder\Support\SlotDataSanitizer;
-use Odden\MailBuilder\Themes\FontManager;
+use Ommicom\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Data\EmailSlot;
+use Ommicom\MailBuilder\Enums\SlotType;
+use Ommicom\MailBuilder\Exceptions\DocumentTooLargeException;
+use Ommicom\MailBuilder\MergeTags\MergeTagInterpolator;
+use Ommicom\MailBuilder\Support\BlockMergeTags;
+use Ommicom\MailBuilder\Support\HtmlUrlScrubber;
+use Ommicom\MailBuilder\Support\MergeTagGuard;
+use Ommicom\MailBuilder\Support\OutboundUrlGuard;
+use Ommicom\MailBuilder\Support\PackageConfig;
+use Ommicom\MailBuilder\Support\SafeColor;
+use Ommicom\MailBuilder\Support\SlotDataSanitizer;
+use Ommicom\MailBuilder\Themes\FontManager;
 use TijsVerkoyen\CssToInlineStyles\CssToInlineStyles;
 
 class EmailSlotCompiler
@@ -66,7 +66,7 @@ class EmailSlotCompiler
 
             $compiled = $this->compileSlot($slot, $theme, ['fetch_feeds' => $options['fetch_feeds'] ?? true]);
 
-            $slotsHtml .= $editorMarkers ? '<div data-odden-slot="'.$index.'">'.$compiled.'</div>' : $compiled;
+            $slotsHtml .= $editorMarkers ? '<div data-ommicom-slot="'.$index.'">'.$compiled.'</div>' : $compiled;
 
             if (strlen($slotsHtml) > $limit) {
                 throw DocumentTooLargeException::exceeding($limit);

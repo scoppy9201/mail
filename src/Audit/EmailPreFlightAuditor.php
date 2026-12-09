@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Odden\MailBuilder\Audit;
+namespace Ommicom\MailBuilder\Audit;
 
-use Odden\MailBuilder\Compilers\EmailSlotCompiler;
-use Odden\MailBuilder\Data\EmailDocument;
+use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
+use Ommicom\MailBuilder\Data\EmailDocument;
 
 class EmailPreFlightAuditor
 {
@@ -71,7 +71,9 @@ class EmailPreFlightAuditor
         $checks[] = $this->checkColorContrast($options);
 
         // 9. BIMI Brand Avatar Readiness & Authentication
-        $checks[] = $this->checkBimiAndAuthentication($options);
+        if ($options['check_authentication'] ?? true) {
+            $checks[] = $this->checkBimiAndAuthentication($options);
+        }
 
         // Calculate score
         $deductions = 0;
