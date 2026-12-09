@@ -51,7 +51,7 @@ composer require ommicom/mail
 ```
 
 ```php
-use Ommicom\MailBuilder\Facades\MailBuilder;
+use Ommicom\MailBuilder\MailBuilder;
 
 $html = MailBuilder::compile($slots);
 $text = MailBuilder::plainText($slots);
