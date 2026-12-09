@@ -9,9 +9,9 @@ What is planned after 1.0. Order can change; follow progress in the [issues](htt
 - Dependabot for Composer, npm and GitHub Actions.
 - README rewrite and this roadmap.
 
-## Phase 2 — Template management (1.1)
+## Phase 2 — Template management (1.1) ✅
 
-- Save, rename, duplicate and delete your own templates (REST: `GET/POST/PATCH/DELETE /api/v1/templates`).
+- Save, rename, update, duplicate and delete your own templates (REST: `/api/v1/templates`, or the browser when there is no server).
 - Template categories, search and thumbnails in the editor.
 - Import and export templates as JSON.
 - More built-in templates: order confirmation, password reset, invoice, re-engagement.
