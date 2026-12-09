@@ -1,19 +1,41 @@
 #!/usr/bin/env sh
-# Start Ommicom Mail: the website, editor and REST API in one PHP process. No Node, no database.
+# Start Ommicom Mail: the website, editor and REST API in one PHP process. No Node, no database, no internet.
 #   ./bin/ommicom            http://127.0.0.1:8000
 #   PORT=9000 ./bin/ommicom
+# Uses the PHP in runtime/ when the download includes one (the "portable" archives), otherwise PHP 8.3+ from PATH.
 set -e
 cd "$(dirname "$0")/.."
 
-command -v php >/dev/null 2>&1 || { echo "PHP 8.3+ is required: https://www.php.net/downloads" >&2; exit 1; }
+if [ -x runtime/php ]; then
+    PHP=runtime/php
+elif command -v php >/dev/null 2>&1; then
+    PHP=php
+else
+    echo "PHP 8.3+ is required, or download the portable archive for your system, which includes it." >&2
+    exit 1
+fi
 
 PORT="${PORT:-8000}"
 HOST="${HOST:-127.0.0.1}"
 
-if [ ! -f apps/api/.env ]; then
-    cp apps/api/.env.example apps/api/.env
-    php apps/api/artisan key:generate --force --quiet
+# OPcache keeps compiled PHP in memory: about 6x faster and half the RAM. Load it if this PHP has it but not enabled.
+OPCACHE="-d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache.memory_consumption=32 -d opcache.jit=off"
+if ! "$PHP" -m 2>/dev/null | grep -q "Zend OPcache"; then
+    if "$PHP" -d zend_extension=opcache -m 2>/dev/null | grep -q "Zend OPcache"; then
+        OPCACHE="-d zend_extension=opcache $OPCACHE"
+    fi
 fi
 
+if [ ! -f apps/api/.env ]; then
+    cp apps/api/.env.example apps/api/.env
+    "$PHP" apps/api/artisan key:generate --force --quiet
+fi
+
+# Cache config, routes and events on every start, so edits to .env apply and each request skips that work.
+for task in config:cache route:cache event:cache; do
+    "$PHP" apps/api/artisan "$task" --quiet || true
+done
+
 echo "Ommicom Mail is running at http://$HOST:$PORT  (Ctrl+C to stop)"
-exec php -d memory_limit=96M -d opcache.enable_cli=1 -S "$HOST:$PORT" -t apps/api/public apps/api/public/index.php
+# shellcheck disable=SC2086
+exec "$PHP" -d memory_limit=96M $OPCACHE -S "$HOST:$PORT" -t apps/api/public apps/api/server.php
