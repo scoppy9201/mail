@@ -660,7 +660,7 @@ const footer = {
     },
 };
 
-const TEMPLATE_CATEGORIES = ['Onboarding', 'Newsletter', 'Promotion', 'Lifecycle', 'Events'];
+const TEMPLATE_CATEGORIES = ['Onboarding', 'Newsletter', 'Promotion', 'Transactional', 'Lifecycle', 'Events'];
 
 const TEMPLATES = [
     {
@@ -818,13 +818,218 @@ const TEMPLATES = [
             ],
         },
     },
+    {
+        id: 'order-confirmation',
+        name: 'Order confirmation',
+        category: 'Transactional',
+        description: 'Confirm a purchase with the receipt and what happens next.',
+        colors: ['#ffffff', '#4f8a2a', '#f4f8f0'],
+        document: {
+            subject: 'Order {{order.number}} confirmed ✔',
+            preview_text: 'Thanks for your order. Here is your receipt.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}', tagline: 'Order confirmation' } },
+                { type: 'body_text', data: { content: '<h2>Thanks, {{contact.first_name | default: "there"}}!</h2><p>We have your order and are getting it ready. You will get another email when it ships.</p>', align: 'left' } },
+                { type: 'order_receipt', data: { order_number: '{{order.number}}', order_date: '{{order.date}}', currency: '$', items: [
+                    { item: 'Linen shirt', qty: 1, unit_price: '48.00', total: '48.00' },
+                    { item: 'Canvas tote', qty: 2, unit_price: '15.00', total: '30.00' },
+                ], subtotal: '78.00', shipping: '5.00', tax: '6.24', grand_total: '89.24', notes: 'Estimated delivery: 3–5 working days.' } },
+                { type: 'button', data: { text: 'Track your order', url: 'https://example.com/orders', style: 'primary', align: 'center' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'password-reset',
+        name: 'Password reset',
+        category: 'Transactional',
+        description: 'A short, safe reset link with an expiry note.',
+        colors: ['#ffffff', '#13210d', '#f4f8f0'],
+        document: {
+            subject: 'Reset your {{company.name}} password',
+            preview_text: 'This link works for the next 60 minutes.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}' } },
+                { type: 'body_text', data: { content: '<h2>Reset your password</h2><p>Hi {{contact.first_name | default: "there"}}, someone asked to reset the password for {{contact.email}}. If it was you, use the button below. The link works for 60 minutes.</p>', align: 'left' } },
+                { type: 'button', data: { text: 'Choose a new password', url: '{{reset_url}}', style: 'primary', align: 'left' } },
+                { type: 'divider', data: {} },
+                { type: 'body_text', data: { content: '<p><small>Did not ask for this? You can ignore this email; your password stays the same.</small></p>', align: 'left' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'invoice',
+        name: 'Monthly invoice',
+        category: 'Transactional',
+        description: 'Billing summary with usage figures and a pay button.',
+        colors: ['#13210d', '#4f8a2a', '#ffffff'],
+        document: {
+            subject: 'Your {{company.name}} invoice for {{invoice.month}}',
+            preview_text: 'Amount due: {{invoice.total}}. Paid automatically on {{invoice.due_date}}.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}', tagline: 'Billing' } },
+                { type: 'stat_box', data: { heading: 'This month', stats: [
+                    { value: '{{invoice.total}}', label: 'Amount due' },
+                    { value: '12,480', label: 'Emails sent' },
+                    { value: '{{invoice.due_date}}', label: 'Due date' },
+                ] } },
+                { type: 'data_table', data: { heading: 'Invoice {{invoice.number}}', headers: ['Item', 'Qty', 'Amount'], rows: [
+                    { cells: ['Growth plan', '1', '$49.00'] },
+                    { cells: ['Extra contacts (2,000)', '1', '$10.00'] },
+                    { cells: ['Total', '', '$59.00'] },
+                ] } },
+                { type: 'button', data: { text: 'View and pay invoice', url: 'https://example.com/billing', style: 'primary', align: 'center' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 're-engagement',
+        name: 'We miss you',
+        category: 'Lifecycle',
+        description: 'Win back inactive subscribers with an offer and an easy way out.',
+        colors: ['#3b1d0f', '#e0781f', '#fff7ef'],
+        document: {
+            subject: 'It has been a while, {{contact.first_name | default: "friend"}}',
+            preview_text: 'Here is 20% off if you want to come back.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}' } },
+                { type: 'hero', data: { badge: 'We miss you', title: 'Come back for 20% off', subtitle: 'A lot has changed since your last visit. Here is a small thank-you to see what is new.', button_text: 'See what is new', button_url: 'https://example.com/new', bg_color: '#3b1d0f', text_color: '#ffffff', button_style: 'warning' } },
+                { type: 'coupon_code', data: { headline: 'Your welcome-back code', discount_badge: '20% OFF', code: 'COMEBACK20', expires_at: 'Valid for 14 days', button_text: 'Use my code', button_url: 'https://example.com/shop' } },
+                { type: 'body_text', data: { content: '<p>Not interested any more? <a href="{{unsubscribe_url}}">Unsubscribe in one click</a>, no hard feelings.</p>', align: 'center' } },
+                footer,
+            ],
+        },
+    },
 ];
+
+// ---- template-store.js
+// Saved templates. With a `templates-url` the editor talks to the REST API (`/api/v1/templates`); without one it keeps
+// them in this browser's localStorage, so "Save as template" works everywhere, including inside a Laravel app.
+
+const FORMAT = 'ommicom-template';
+
+/** The file written by Export and read by Import. */
+function toExport(template) {
+    return {
+        format: FORMAT,
+        version: 1,
+        name: template.name,
+        category: template.category ?? 'Saved',
+        description: template.description ?? '',
+        document: template.document,
+    };
+}
+
+/** Reads an exported file (or a bare document) and returns `{name, category, description, document}`, or throws. */
+function fromImport(json, fallbackName = 'Imported template') {
+    const data = typeof json === 'string' ? JSON.parse(json) : json;
+    const document = data?.format === FORMAT ? data.document : data?.document ?? data;
+
+    if (!document || !Array.isArray(document.slots) || document.slots.some((slot) => typeof slot?.type !== 'string')) {
+        throw new Error('This file is not an Ommicom template: it has no list of blocks.');
+    }
+
+    return {
+        name: String(data?.name ?? fallbackName).slice(0, 120),
+        category: String(data?.category ?? 'Saved').slice(0, 60),
+        description: String(data?.description ?? '').slice(0, 500),
+        document,
+    };
+}
+
+function restStore(url, headers) {
+    const call = async (path, method = 'GET', body = undefined) => {
+        const response = await fetch(url.replace(/\/$/, '') + path, {
+            method,
+            headers: headers(),
+            credentials: 'same-origin',
+            body: body === undefined ? undefined : JSON.stringify(body),
+        });
+
+        if (!response.ok) {
+            const message = (await response.json().catch(() => null))?.message;
+
+            throw new Error(message ?? `The template request failed (${response.status}).`);
+        }
+
+        return response.status === 204 ? null : (await response.json()).data;
+    };
+
+    return {
+        kind: 'server',
+        list: () => call(''),
+        get: (id) => call(`/${encodeURIComponent(id)}`),
+        create: (attributes) => call('', 'POST', attributes),
+        update: (id, changes) => call(`/${encodeURIComponent(id)}`, 'PATCH', changes),
+        duplicate: (id) => call(`/${encodeURIComponent(id)}/duplicates`, 'POST', {}),
+        remove: (id) => call(`/${encodeURIComponent(id)}`, 'DELETE'),
+    };
+}
+
+function localStore(key = 'ommicom-mail:templates', storage = globalThis.localStorage) {
+    const read = () => {
+        try {
+            const items = JSON.parse(storage?.getItem(key) ?? '[]');
+
+            return Array.isArray(items) ? items : [];
+        } catch {
+            return [];
+        }
+    };
+    const write = (items) => storage?.setItem(key, JSON.stringify(items));
+    const find = (id) => {
+        const template = read().find((item) => item.id === id);
+
+        if (!template) {
+            throw new Error('Template not found.');
+        }
+
+        return template;
+    };
+    const summary = ({ document, ...rest }) => ({ ...rest, subject: document?.subject ?? null, blocks: document?.slots?.length ?? 0 });
+    const create = (attributes) => {
+        const now = new Date().toISOString();
+        const template = { id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, category: 'Saved', description: '', ...attributes, created_at: now, updated_at: now };
+
+        write([template, ...read()]);
+
+        return template;
+    };
+
+    return {
+        kind: 'browser',
+        list: async () => read().sort((a, b) => b.updated_at.localeCompare(a.updated_at)).map(summary),
+        get: async (id) => find(id),
+        create: async (attributes) => create(attributes),
+        update: async (id, changes) => {
+            const updated = { ...find(id), ...changes, updated_at: new Date().toISOString() };
+
+            write(read().map((item) => (item.id === id ? updated : item)));
+
+            return updated;
+        },
+        duplicate: async (id) => {
+            const { name, category, description, document } = find(id);
+
+            return create({ name: `${name} (copy)`, category, description, document });
+        },
+        remove: async (id) => {
+            find(id);
+            write(read().filter((item) => item.id !== id));
+
+            return null;
+        },
+    };
+}
 
 // ---- ommicom-mail-editor.js
 // <ommicom-mail-editor>: a drag-and-drop editor for the email slots of ommicom/mail.
 //
 // It edits the slot document as data and never edits HTML: the server renders the preview with the same compiler that
 // builds the email, so what you see is what is sent. See the README for the attributes, properties and events.
+
 
 
 
@@ -849,17 +1054,18 @@ const MERGE_TAGS = [
 ];
 
 /** The default adapter: the two routes of the package (`mail-builder.editor.routes`). */
-function fetchAdapter(element) {
-    const headers = () => {
-        const token = document.querySelector('meta[name="csrf-token"]')?.content;
+function headers() {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content;
 
-        return {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            ...(token ? { 'X-CSRF-TOKEN': token } : {}),
-        };
+    return {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        ...(token ? { 'X-CSRF-TOKEN': token } : {}),
     };
+}
+
+function fetchAdapter(element) {
 
     return {
         async loadSchema() {
@@ -885,6 +1091,10 @@ function fetchAdapter(element) {
 
 class OmmicomMailEditor extends HTMLElement {
     #adapter = null;
+    #templateStore = null;
+    #saved = [];
+    #templateQuery = '';
+    #templateForm = null;
     #schema = new Map();
     #groups = [];
     #query = '';
@@ -1028,7 +1238,13 @@ class OmmicomMailEditor extends HTMLElement {
         refs.tabTemplates = h('button', { type: 'button', role: 'tab', id: 'ome-tab-templates', class: 'ome-tab', 'aria-selected': 'false', 'aria-controls': 'ome-pane-templates', tabindex: '-1', onclick: () => this.#setTab('templates') }, 'Templates');
         refs.tabs = h('div', { class: 'ome-tabs', role: 'tablist', 'aria-label': 'Left panel', onkeydown: (event) => this.#tabKey(event) }, refs.tabBlocks, refs.tabTemplates, refs.tabStructure);
         refs.templates = h('div', { class: 'ome-templates' });
-        refs.templatesPane = h('div', { class: 'ome-pane', id: 'ome-pane-templates', role: 'tabpanel', 'aria-labelledby': 'ome-tab-templates', hidden: true }, h('p', { class: 'ome-help ome-pane-intro' }, 'Start from a ready-made email. Applying one replaces the blocks; Undo brings yours back.'), refs.templates);
+        refs.templateSearch = h('input', { type: 'search', class: 'ome-input ome-search', placeholder: 'Search templates', 'aria-label': 'Search templates', autocomplete: 'off', oninput: (event) => { this.#templateQuery = event.target.value; this.#renderTemplates(); } });
+        refs.templateImport = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: (event) => this.#importTemplate(event.target) });
+        refs.templateActions = h('div', { class: 'ome-template-actions' },
+            h('button', { type: 'button', class: 'ome-template-btn ome-template-save', onclick: () => this.#openTemplateForm({ mode: 'save' }) }, '+ Save as template'),
+            h('button', { type: 'button', class: 'ome-template-btn', onclick: () => refs.templateImport.click() }, 'Import'),
+            refs.templateImport);
+        refs.templatesPane = h('div', { class: 'ome-pane', id: 'ome-pane-templates', role: 'tabpanel', 'aria-labelledby': 'ome-tab-templates', hidden: true }, refs.templateSearch, refs.templateActions, refs.templates);
         refs.blocksPane = h('div', { class: 'ome-pane', id: 'ome-pane-blocks', role: 'tabpanel', 'aria-labelledby': 'ome-tab-blocks' }, refs.search, refs.palette, refs.noMatch);
         refs.structurePane = h('div', { class: 'ome-pane', id: 'ome-pane-structure', role: 'tabpanel', 'aria-labelledby': 'ome-tab-structure', hidden: true }, refs.structure);
         refs.panel = h('div', { class: 'ome-panel' });
@@ -1124,6 +1340,7 @@ class OmmicomMailEditor extends HTMLElement {
         this.#load(initial ?? { slots: [] });
         this.#renderPalette();
         this.#renderTemplates();
+        this.#loadSaved();
 
         if (this.getAttribute('initial-device') === 'mobile') {
             this.#setDevice('mobile');
@@ -1548,18 +1765,60 @@ class OmmicomMailEditor extends HTMLElement {
     // ---------------------------------------------------------------------------------------------------------------
     // Templates
 
+    #store() {
+        const url = this.getAttribute('templates-url');
+
+        this.#templateStore ??= this.#adapter?.templates ?? (url ? restStore(url, headers) : localStore(this.getAttribute('templates-key') ?? undefined));
+
+        return this.#templateStore;
+    }
+
+    async #loadSaved() {
+        try {
+            this.#saved = await this.#store().list();
+        } catch (error) {
+            this.#saved = [];
+            this.#announce(error.message);
+        }
+
+        this.#renderTemplates();
+    }
+
+    #matchesTemplate(template) {
+        const query = this.#templateQuery.trim().toLowerCase();
+
+        return query === '' || `${template.name} ${template.description ?? ''} ${template.category ?? ''}`.toLowerCase().includes(query);
+    }
+
     #renderTemplates() {
         const { templates } = this.#refs;
 
         clear(templates);
 
+        if (this.#templateForm) {
+            templates.append(this.#renderTemplateForm());
+        }
+
+        const saved = this.#saved.filter((template) => this.#matchesTemplate(template));
+        const where = this.#store().kind === 'server' ? 'on the server' : 'in this browser';
+
+        templates.append(h('section', { class: 'ome-palette-group ome-saved' },
+            h('h3', { class: 'ome-group-heading' }, `My templates · ${this.#saved.length}`),
+            saved.length === 0
+                ? h('p', { class: 'ome-help' }, this.#saved.length === 0 ? `Nothing saved yet. Build an email, then "Save as template". Templates are kept ${where}.` : 'No saved template matches your search.')
+                : saved.map((template) => this.#savedCard(template)),
+        ));
+
+        let shown = 0;
+
         for (const category of TEMPLATE_CATEGORIES) {
-            const items = TEMPLATES.filter((t) => t.category === category && t.document.slots.every((slot) => this.#schema.has(slot.type)));
+            const items = TEMPLATES.filter((t) => t.category === category && this.#matchesTemplate(t) && t.document.slots.every((slot) => this.#schema.has(slot.type)));
 
             if (items.length === 0) {
                 continue;
             }
 
+            shown += items.length;
             templates.append(h('section', { class: 'ome-palette-group' },
                 h('h3', { class: 'ome-group-heading' }, category),
                 ...items.map((template) => h('button', {
@@ -1569,8 +1828,7 @@ class OmmicomMailEditor extends HTMLElement {
                     'aria-label': `${template.name}: ${template.description} Apply this template.`,
                     onclick: () => this.#applyTemplate(template),
                 },
-                h('span', { class: 'ome-template-art', 'aria-hidden': 'true', style: `--t1:${template.colors[0]};--t2:${template.colors[1]};--t3:${template.colors[2]}` },
-                    h('i'), h('i'), h('i'), h('i')),
+                this.#templateArt(template.colors),
                 h('span', { class: 'ome-template-text' },
                     h('strong', {}, template.name),
                     h('span', {}, template.description),
@@ -1578,6 +1836,186 @@ class OmmicomMailEditor extends HTMLElement {
                 )),
             ));
         }
+
+        if (shown === 0 && this.#templateQuery.trim() !== '') {
+            templates.append(h('p', { class: 'ome-help' }, 'No ready-made template matches your search.'));
+        }
+    }
+
+    #templateArt(colors) {
+        return h('span', { class: 'ome-template-art', 'aria-hidden': 'true', style: `--t1:${colors[0]};--t2:${colors[1]};--t3:${colors[2]}` }, h('i'), h('i'), h('i'), h('i'));
+    }
+
+    #savedColors(template) {
+        const theme = template.document?.theme ?? {};
+
+        return [theme.primary_color ?? '#13210d', theme.accent_color ?? '#4f8a2a', '#f4f8f0'];
+    }
+
+    #savedCard(template) {
+        const action = (label, onclick, extra = {}) => h('button', { type: 'button', class: 'ome-template-act', onclick, ...extra }, label);
+        const when = template.updated_at ? new Date(template.updated_at).toLocaleDateString() : '';
+
+        return h('div', { class: 'ome-template ome-template-saved', 'data-saved': template.id },
+            h('button', { type: 'button', class: 'ome-template-main', 'aria-label': `${template.name}. Apply this template.`, onclick: () => this.#applySaved(template) },
+                this.#templateArt(this.#savedColors(template)),
+                h('span', { class: 'ome-template-text' },
+                    h('strong', {}, template.name),
+                    template.description ? h('span', {}, template.description) : null,
+                    h('small', {}, `${template.category ?? 'Saved'} · ${template.blocks ?? 0} ${template.blocks === 1 ? 'block' : 'blocks'}${when ? ` · ${when}` : ''}`))),
+            h('div', { class: 'ome-template-acts' },
+                action('Update', () => this.#overwriteSaved(template), { title: 'Replace with the current email' }),
+                action('Rename', () => this.#openTemplateForm({ mode: 'rename', template })),
+                action('Duplicate', () => this.#duplicateSaved(template)),
+                action('Export', () => this.#exportSaved(template)),
+                action('Delete', () => this.#deleteSaved(template), { class: 'ome-template-act is-danger' })),
+        );
+    }
+
+    #openTemplateForm(form) {
+        this.#templateForm = form;
+        this.#renderTemplates();
+        this.#refs.templates.querySelector('.ome-template-form input')?.focus();
+    }
+
+    #renderTemplateForm() {
+        const { mode, template } = this.#templateForm;
+        const name = h('input', { class: 'ome-input', required: true, maxlength: '120', 'aria-label': 'Template name', placeholder: 'Template name', value: template?.name ?? this.#base.subject ?? '' });
+        const category = h('input', { class: 'ome-input', maxlength: '60', 'aria-label': 'Category', placeholder: 'Category', value: template?.category ?? 'Saved', list: 'ome-template-categories' });
+        const description = h('input', { class: 'ome-input', maxlength: '500', 'aria-label': 'Description', placeholder: 'Description (optional)', value: template?.description ?? '' });
+        const categories = [...new Set([...this.#saved.map((t) => t.category), ...TEMPLATE_CATEGORIES, 'Saved'])];
+
+        return h('form', {
+            class: 'ome-template-form',
+            onsubmit: (event) => {
+                event.preventDefault();
+                this.#submitTemplateForm({ name: name.value.trim(), category: category.value.trim() || 'Saved', description: description.value.trim() });
+            },
+            onkeydown: (event) => {
+                if (event.key === 'Escape') {
+                    event.stopPropagation();
+                    this.#openTemplateForm(null);
+                }
+            },
+        },
+        h('strong', {}, mode === 'save' ? `Save ${this.#slots.length} blocks as a template` : 'Rename template'),
+        name, category, description,
+        h('datalist', { id: 'ome-template-categories' }, categories.map((c) => h('option', { value: c }))),
+        h('div', { class: 'ome-template-form-row' },
+            h('button', { type: 'submit', class: 'ome-template-act is-primary' }, mode === 'save' ? 'Save' : 'Rename'),
+            h('button', { type: 'button', class: 'ome-template-act', onclick: () => this.#openTemplateForm(null) }, 'Cancel')));
+    }
+
+    async #submitTemplateForm(fields) {
+        if (fields.name === '') {
+            return;
+        }
+
+        const { mode, template } = this.#templateForm;
+
+        await this.#withStore(async (store) => {
+            if (mode === 'save') {
+                await store.create({ ...fields, document: this.value });
+
+                return `Saved "${fields.name}".`;
+            }
+
+            await store.update(template.id, fields);
+
+            return `Renamed to "${fields.name}".`;
+        });
+    }
+
+    async #withStore(work) {
+        try {
+            const message = await work(this.#store());
+
+            this.#templateForm = null;
+            await this.#loadSaved();
+            this.#announce(message);
+            this.dispatchEvent(new CustomEvent('templates-change', { bubbles: true, detail: { templates: this.#saved } }));
+        } catch (error) {
+            this.#announce(error.message);
+            this.#showError(error.message);
+        }
+    }
+
+    async #applySaved(summary) {
+        try {
+            const template = await this.#store().get(summary.id);
+
+            this.#applyTemplate({ name: template.name, document: template.document });
+        } catch (error) {
+            this.#showError(error.message);
+        }
+    }
+
+    #overwriteSaved(template) {
+        if (!confirm(`Replace "${template.name}" with the email you are editing now?`)) {
+            return;
+        }
+
+        this.#withStore(async (store) => {
+            await store.update(template.id, { document: this.value });
+
+            return `Updated "${template.name}".`;
+        });
+    }
+
+    #duplicateSaved(template) {
+        this.#withStore(async (store) => {
+            const copy = await store.duplicate(template.id);
+
+            return `Duplicated as "${copy.name}".`;
+        });
+    }
+
+    #deleteSaved(template) {
+        if (!confirm(`Delete the template "${template.name}"? This cannot be undone.`)) {
+            return;
+        }
+
+        this.#withStore(async (store) => {
+            await store.remove(template.id);
+
+            return `Deleted "${template.name}".`;
+        });
+    }
+
+    async #exportSaved(summary) {
+        try {
+            const template = await this.#store().get(summary.id);
+            const blob = new Blob([JSON.stringify(toExport(template), null, 2)], { type: 'application/json' });
+            const link = h('a', { href: URL.createObjectURL(blob), download: `${template.name.replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'template'}.json` });
+
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        } catch (error) {
+            this.#showError(error.message);
+        }
+    }
+
+    async #importTemplate(input) {
+        const file = input.files?.[0];
+
+        input.value = '';
+
+        if (!file) {
+            return;
+        }
+
+        this.#withStore(async (store) => {
+            const attributes = fromImport(await file.text(), file.name.replace(/\.json$/i, ''));
+            const unknown = [...new Set(attributes.document.slots.map((slot) => slot.type).filter((type) => !this.#schema.has(type)))];
+
+            if (unknown.length > 0) {
+                throw new Error(`This template uses blocks this editor does not have: ${unknown.join(', ')}.`);
+            }
+
+            await store.create(attributes);
+
+            return `Imported "${attributes.name}".`;
+        });
     }
 
     #applyTemplate(template) {

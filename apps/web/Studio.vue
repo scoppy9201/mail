@@ -30,6 +30,7 @@ const studio = props.page === 'editor' ? useStudio() : undefined;
                 :value.prop="starter"
                 schema-url="/api/v1/slots"
                 preview-url="/api/v1/previews"
+                templates-url="/api/v1/templates"
                 document-settings=""
             />
             <p v-else role="status" class="studio-feedback">{{ studio.sessionStatus.value }}</p>
