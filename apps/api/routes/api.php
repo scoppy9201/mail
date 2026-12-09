@@ -9,6 +9,7 @@ use Ommicom\Api\Http\Controllers\V1\PreviewController;
 use Ommicom\Api\Http\Controllers\V1\RenderController;
 use Ommicom\Api\Http\Controllers\V1\SlotController;
 use Ommicom\Api\Http\Controllers\V1\TemplateController;
+use Ommicom\Api\Http\Middleware\CacheResponse;
 use Ommicom\Api\Http\Middleware\RequireApiKey;
 
 /*
@@ -30,12 +31,17 @@ use Ommicom\Api\Http\Middleware\RequireApiKey;
 
 Route::prefix('v1')->name('v1.')->group(function (): void {
     Route::get('health', HealthController::class)->name('health');
-    Route::get('slots', [SlotController::class, 'index'])->name('slots.index');
-    Route::post('previews', [PreviewController::class, 'store'])->name('previews.store');
+
+    Route::middleware(CacheResponse::class)->group(function (): void {
+        Route::get('slots', [SlotController::class, 'index'])->name('slots.index');
+        Route::post('previews', [PreviewController::class, 'store'])->name('previews.store');
+    });
 
     Route::middleware(RequireApiKey::class)->group(function (): void {
-        Route::post('renders', [RenderController::class, 'store'])->name('renders.store');
-        Route::post('audits', [AuditController::class, 'store'])->name('audits.store');
+        Route::middleware(CacheResponse::class)->group(function (): void {
+            Route::post('renders', [RenderController::class, 'store'])->name('renders.store');
+            Route::post('audits', [AuditController::class, 'store'])->name('audits.store');
+        });
 
         Route::get('templates', [TemplateController::class, 'index'])->name('templates.index');
         Route::post('templates', [TemplateController::class, 'store'])->name('templates.store');

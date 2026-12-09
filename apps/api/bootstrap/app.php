@@ -2,8 +2,14 @@
 
 declare(strict_types=1);
 
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Ommicom\Api\Http\Middleware\CompressResponse;
+use Ommicom\Api\Http\Middleware\LimitRequestSize;
 use Ommicom\MailBuilder\MailBuilderServiceProvider;
 
 // The app's own classes. Registered here rather than in composer.json, so a `composer install --no-dev` release works.
@@ -17,6 +23,17 @@ return Application::configure(basePath: dirname(__DIR__))
         // The built website (apps/web/dist), when present: one PHP process then serves the UI and the API.
         then: fn () => Route::group([], __DIR__.'/../routes/ui.php'),
     )
-    ->withMiddleware()
+    ->withMiddleware(function (Middleware $middleware): void {
+        // Cheapest checks first: refuse oversized bodies, then requests over the per-IP rate, then do the work.
+        $middleware->api(prepend: [LimitRequestSize::class, 'throttle:ommicom'], append: [CompressResponse::class]);
+    })
+    ->booted(function (): void {
+        // OMMICOM_RATE_LIMIT requests per minute per IP (default 300; 0 = off). Counted in the file cache, so no database.
+        RateLimiter::for('ommicom', function (Request $request) {
+            $perMinute = (int) env('OMMICOM_RATE_LIMIT', 300);
+
+            return $perMinute > 0 ? Limit::perMinute($perMinute)->by($request->ip()) : Limit::none();
+        });
+    })
     ->withExceptions()
     ->create();
