@@ -1,39 +1,95 @@
+<div align="center">
+
+<img src="docs/editor.png" alt="Ommicom Mail editor" width="860">
+
 # Ommicom Mail
 
-Trình thiết kế email kéo thả cho Laravel, tạo ra email responsive và hiển thị đúng trên Outlook. Có thể dùng theo hai cách:
+**Trình thiết kế email kéo thả cho Laravel: template có sẵn, biến động, preview responsive, xuất HTML chuẩn Outlook và tích hợp CRM qua REST API.**
 
-- **Package PHP** `ommicom/mail`, cài thẳng vào dự án Laravel.
-- **REST API** (`apps/api`) cho các ngôn ngữ khác, qua SDK Node.js, React, .NET và PHP.
+[![Release](https://img.shields.io/github/v/release/scoppy9201/mail?style=flat-square&color=4f8a2a)](https://github.com/scoppy9201/mail/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-4f8a2a?style=flat-square)](LICENSE.md)
+[![PHP 8.3+](https://img.shields.io/badge/php-8.3%2B-777bb4?style=flat-square)](composer.json)
+[![Laravel 12 | 13](https://img.shields.io/badge/laravel-12%20%7C%2013-ff2d20?style=flat-square)](composer.json)
+[![API, web & SDKs](https://img.shields.io/github/actions/workflow/status/scoppy9201/mail/sdks.yml?style=flat-square&label=build)](https://github.com/scoppy9201/mail/actions)
 
-## Cấu trúc thư mục
+[Tải về](https://github.com/scoppy9201/mail/releases/latest) · [Tài liệu](docs/guide) · [REST API](docs/guide/rest-api.md) · [Changelog](CHANGELOG.md) · [Lộ trình](ROADMAP.md)
 
+</div>
+
+---
+
+## Tính năng
+
+| | |
+| --- | --- |
+| 🧱 **31 block responsive** | Hero, nội dung, cột, sản phẩm, đếm ngược, feed RSS... tự co về một cột trên điện thoại, giữ bố cục trên Outlook. |
+| 🗂️ **Template có sẵn** | 7 mẫu: chào mừng, newsletter, ra mắt sản phẩm, flash sale, giỏ hàng bỏ dở, sự kiện, khảo sát. Áp dụng một cú nhấp, hoàn tác được. |
+| 🔤 **Biến động** | Merge tag kiểu Liquid: `{{ contact.first_name \| default: "bạn" }}`, kèm filter ngày, tiền tệ, số, viết hoa. |
+| 📱 **Preview responsive** | Chuyển Desktop / Mobile, xem trước tiêu đề và preview text như trong hộp thư. |
+| ✅ **Kiểm tra trước khi gửi** | Audit link hỏng, ảnh thiếu alt, dung lượng, khả năng đọc. |
+| 📤 **Xuất mọi định dạng** | HTML inline CSS, plain text, MJML, AMP for Email, gói ZIP. Nhập lại từ HTML hoặc MJML. |
+| 🔌 **Tích hợp CRM** | REST API `/api/v1` cùng SDK Node.js, React, .NET và PHP. |
+| 🪶 **Nhẹ** | Bản tải về chạy bằng một tiến trình PHP, khoảng 30 MB RAM, không cần Node hay database. |
+
+## Bắt đầu nhanh
+
+### 1. Dùng bản tải về (không cần cài gì ngoài PHP)
+
+```sh
+# Linux / macOS
+curl -LO https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail.tar.gz
+tar -xzf ommicom-mail.tar.gz && cd ommicom-mail
+./bin/ommicom                 # mở http://127.0.0.1:8000
 ```
-src/            Package PHP (namespace Ommicom\MailBuilder): compiler, 31 block, audit, merge tag, Filament field
-config/         mail-builder.php
-resources/
-  views/        Blade template của các block
-  js/editor/    Editor kéo thả <ommicom-mail-editor> (JS thuần)
-  dist/         Bản build của editor (scripts/build-editor.mjs)
-routes/         Route editor tuỳ chọn của package
-apps/
-  api/          App Laravel nhỏ: REST API /api/v1
-  web/          Trang giới thiệu, Docs, Changelog và editor (Vue 3 + TypeScript)
-sdks/
-  node/         @ommicom/mail        client TypeScript cho Node.js / Bun / Deno
-  react/        @ommicom/mail-react  hook và component <EmailPreview />
-  dotnet/       Ommicom.Mail         client cho .NET 8+
-  php/          ommicom/mail-client  client HTTP cho PHP ngoài Laravel
-docs/           Tài liệu (guide/*.md, hiển thị ở /docs)
-scripts/        Script build editor
-tests/          Test package (Pest) và editor (node --test)
-workbench/      Trang demo khi phát triển package (Vue 3; demo Filament vẫn dùng Blade/Livewire)
+
+Windows: tải [`ommicom-mail.zip`](https://github.com/scoppy9201/mail/releases/latest/download/ommicom-mail.zip), giải nén rồi chạy `bin\ommicom.cmd`.
+
+### 2. Cài vào dự án Laravel
+
+```sh
+composer require ommicom/mail
 ```
 
-## Bản tải về (gọn nhất)
+```php
+use Ommicom\MailBuilder\Facades\MailBuilder;
 
-Tải `ommicom-mail.zip` hoặc `.tar.gz` ở trang `/download` (hoặc GitHub Releases), giải nén rồi chạy `./bin/ommicom` (Windows: `bin\ommicom.cmd`). Web, editor và API chạy trong một tiến trình PHP, tốn khoảng 30 MB RAM, không cần Node hay database. Bản này được workflow `release.yml` tạo khi bạn đẩy tag `v*`.
+$html = MailBuilder::compile($slots);
+$text = MailBuilder::plainText($slots);
+```
 
-## Chạy trên máy
+Xem thêm ở [Quickstart](docs/guide/quickstart.md).
+
+### 3. Gọi REST API từ hệ thống khác
+
+```sh
+curl -X POST http://127.0.0.1:8000/api/v1/renders \
+  -H "Authorization: Bearer $OMMICOM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"slots":[{"type":"hero","data":{"title":"Xin chào {{ contact.first_name }}"}}],"options":{"text":true}}'
+```
+
+| Method | Đường dẫn | Mô tả |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | Kiểm tra server |
+| `GET` | `/api/v1/slots` | Danh sách block và các trường |
+| `POST` | `/api/v1/previews` | HTML preview cho editor |
+| `POST` | `/api/v1/renders` | Document → `{ html, text }` 🔒 |
+| `POST` | `/api/v1/audits` | Báo cáo kiểm tra trước khi gửi 🔒 |
+
+🔒 Cần `Authorization: Bearer <key>` khi đặt `OMMICOM_API_KEY` trong `apps/api/.env`.
+
+## SDK
+
+| Ngôn ngữ | Gói | Thư mục |
+| --- | --- | --- |
+| Node.js / Bun / Deno | `@ommicom/mail` | [`sdks/node`](sdks/node) |
+| React | `@ommicom/mail-react` | [`sdks/react`](sdks/react) |
+| .NET 8+ | `Ommicom.Mail` | [`sdks/dotnet`](sdks/dotnet) |
+| PHP (ngoài Laravel) | `ommicom/mail-client` | [`sdks/php`](sdks/php) |
+
+> Các SDK chưa được đăng lên npm, NuGet hay Packagist; hiện dùng trực tiếp từ thư mục `sdks/`.
+
+## Phát triển
 
 Cần PHP 8.3+, Composer và Node.js 18+.
 
@@ -41,61 +97,48 @@ Cần PHP 8.3+, Composer và Node.js 18+.
 composer install
 npm --prefix apps/web install
 
-php apps/api/artisan serve           # API: http://127.0.0.1:8000/api/v1
-npm --prefix apps/web run dev        # Web + editor: http://127.0.0.1:5173
+php apps/api/artisan serve       # API:          http://127.0.0.1:8000/api/v1
+npm --prefix apps/web run dev    # Web + editor: http://127.0.0.1:5173
 ```
 
-Dev server của web chuyển `/api/*` sang `STUDIO_BACKEND_URL` (mặc định `http://127.0.0.1:8000`).
+<details>
+<summary><b>Cấu trúc thư mục</b></summary>
 
-## REST API
+```
+src/              Package PHP (Ommicom\MailBuilder): compiler, block, audit, merge tag, Filament field
+config/           mail-builder.php
+resources/
+  views/          Blade template của các block
+  js/editor/      Editor kéo thả <ommicom-mail-editor> (JS thuần)
+  dist/           Bản build của editor
+apps/
+  api/            REST API /api/v1 (Laravel)
+  web/            Trang giới thiệu, Docs, Changelog, Download và editor (Vue 3)
+sdks/             Node.js, React, .NET, PHP
+docs/guide/       Tài liệu, hiển thị ở /docs
+bin/              Lệnh chạy bản tải về
+workbench/        Trang demo khi phát triển package (Vue 3)
+tests/            Pest và test editor
+```
 
-Chi tiết xem ở [docs/guide/rest-api.md](docs/guide/rest-api.md).
+</details>
 
-| Method | Đường dẫn | Mô tả |
-| --- | --- | --- |
-| GET | `/api/v1/health` | Kiểm tra server |
-| GET | `/api/v1/slots` | Danh sách block và các trường |
-| POST | `/api/v1/previews` | HTML preview cho editor |
-| POST | `/api/v1/renders` | Document → `{ html, text }` |
-| POST | `/api/v1/audits` | Báo cáo kiểm tra trước khi gửi |
-
-Nếu đặt `OMMICOM_API_KEY` trong `apps/api/.env`, `renders` và `audits` sẽ yêu cầu `Authorization: Bearer <key>`.
-
-## SDK
-
-| Ngôn ngữ | Cài đặt | Test |
-| --- | --- | --- |
-| Node.js | `npm install @ommicom/mail` | `cd sdks/node && npm test` |
-| React | `npm install @ommicom/mail-react` | `cd sdks/react && npm run build` |
-| .NET | `dotnet add package Ommicom.Mail` | `dotnet run --project sdks/dotnet/tests/Ommicom.Mail.Tests` |
-| PHP | `composer require ommicom/mail-client` | `php sdks/php/tests/run.php` |
-
-Các SDK chưa được đăng lên npm, NuGet hay Packagist. Trước khi đăng, có thể dùng trực tiếp từ thư mục `sdks/`.
-
-## Package Laravel
+<details>
+<summary><b>Chạy test</b></summary>
 
 ```sh
-composer require ommicom/mail
+composer test                          # Pest
+vendor/bin/pint --test                 # code style
+npm run test:js                        # editor
+node scripts/build-editor.mjs --check  # bản build editor đã cập nhật
 ```
 
-Xem [docs/guide/quickstart.md](docs/guide/quickstart.md).
+</details>
 
-## Workbench (demo khi phát triển package)
+## Đóng góp
 
-```sh
-npm --prefix workbench install
-npm --prefix workbench run build     # hoặc run dev để tự build lại khi sửa
-vendor/bin/testbench serve           # http://127.0.0.1:8000
-```
-
-## Test
-
-```sh
-composer test                        # Pest
-npm run test:js                      # editor
-node scripts/build-editor.mjs --check
-```
+Mọi đóng góp đều được hoan nghênh. Đọc [CONTRIBUTING](.github/CONTRIBUTING.md) và [Code of Conduct](.github/CODE_OF_CONDUCT.md) trước khi mở pull request. Lỗi bảo mật xin báo riêng theo [SECURITY](.github/SECURITY.md).
 
 ## Giấy phép
 
-[MIT](LICENSE.md).
+[MIT](LICENSE.md) © Mạnh Hưng
