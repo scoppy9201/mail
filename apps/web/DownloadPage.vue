@@ -3,44 +3,40 @@ import { computed, ref } from 'vue';
 import { source } from './studio';
 
 type Os = 'macos' | 'windows' | 'linux';
-type Distro = 'debian' | 'fedora' | 'arch';
 
 const guess = (): Os => /Mac/i.test(navigator.userAgent) ? 'macos' : /Linux|X11/i.test(navigator.userAgent) ? 'linux' : 'windows';
 const os = ref<Os>(guess());
-const distro = ref<Distro>('debian');
 const more = ref(false);
 const copied = ref('');
 
-const version = '1.0.0';
+const version = '1.2.0';
 const release = `${source}/releases/latest/download`;
 
-const distros: Record<Distro, { label: string; php: string; note: string }> = {
-    debian: { label: 'Debian and Ubuntu', php: 'sudo apt install php-cli php-xml php-mbstring php-curl', note: 'Ubuntu 24.04 or Debian 13 and later ship PHP 8.3+.' },
-    fedora: { label: 'Fedora', php: 'sudo dnf install php-cli php-xml php-mbstring', note: 'Fedora 40 and later ship PHP 8.3+.' },
-    arch: { label: 'Arch', php: 'sudo pacman -S php', note: 'Arch always ships the latest PHP.' },
-};
-
+// Portable downloads carry their own PHP: unpack and run, nothing to install and no internet needed afterwards.
 const platforms = computed(() => ({
     macos: {
         label: 'macOS',
         button: 'Download for Mac',
-        file: 'ommicom-mail.zip',
-        note: `Ommicom Mail ${version} for macOS 12 or later, Apple silicon and Intel.`,
-        steps: ['brew install php', 'unzip ommicom-mail.zip && cd ommicom-mail', './bin/ommicom'],
+        file: 'ommicom-mail-macos-arm64.tar.gz',
+        note: `Ommicom Mail ${version} for Apple silicon, with PHP included.`,
+        alt: [['Intel Mac', 'ommicom-mail-macos-x86_64.tar.gz']],
+        steps: [`curl -fsSL ${release}/ommicom-mail-macos-arm64.tar.gz | tar xz`, './ommicom-mail/bin/ommicom'],
     },
     windows: {
         label: 'Windows',
         button: 'Download for Windows',
-        file: 'ommicom-mail.zip',
-        note: `Ommicom Mail ${version} for Windows 10 and 11, x64 and Arm. Already have Laragon or XAMPP? Skip the first line.`,
-        steps: ['scoop install php', 'Expand-Archive ommicom-mail.zip .; cd ommicom-mail', '.\\bin\\ommicom.cmd'],
+        file: 'ommicom-mail-windows-x64.zip',
+        note: `Ommicom Mail ${version} for Windows 10 and 11, with PHP included. Unzip it and double-click bin\\ommicom.cmd.`,
+        alt: [] as string[][],
+        steps: ['Expand-Archive ommicom-mail-windows-x64.zip .', '.\\ommicom-mail\\bin\\ommicom.cmd'],
     },
     linux: {
         label: 'Linux',
         button: 'Download for Linux',
-        file: 'ommicom-mail.tar.gz',
-        note: `Ommicom Mail ${version} for any 64-bit distribution. ${distros[distro.value].note}`,
-        steps: [distros[distro.value].php, `curl -fsSL ${release}/ommicom-mail.tar.gz | tar xz`, './ommicom-mail/bin/ommicom'],
+        file: 'ommicom-mail-linux-x86_64.tar.gz',
+        note: `Ommicom Mail ${version} for any 64-bit distribution, with PHP included.`,
+        alt: [['ARM64', 'ommicom-mail-linux-arm64.tar.gz']],
+        steps: [`curl -fsSL ${release}/ommicom-mail-linux-x86_64.tar.gz | tar xz`, './ommicom-mail/bin/ommicom'],
     },
 }));
 const current = computed(() => platforms.value[os.value]);
@@ -59,8 +55,9 @@ async function copy(text: string, key: string) {
 
         <ul class="dl-facts" aria-label="Footprint">
             <li><strong>1</strong><span>process</span></li>
-            <li><strong>≈30 MB</strong><span>RAM while running</span></li>
-            <li><strong>0</strong><span>Node or database</span></li>
+            <li><strong>≈20 MB</strong><span>RAM while running</span></li>
+            <li><strong>0</strong><span>installs, Node or database</span></li>
+            <li><strong>Offline</strong><span>no internet needed</span></li>
             <li><strong>MIT</strong><span>open source</span></li>
         </ul>
 
@@ -75,24 +72,22 @@ async function copy(text: string, key: string) {
             </a>
             <p class="dl-note">
                 {{ current.note }}
+                <template v-for="[label, file] in current.alt" :key="file"><a :href="`${release}/${file}`">{{ label }}</a> · </template>
                 <a href="/changelog">Release notes</a>
             </p>
 
             <h2>Start it</h2>
-            <div v-if="os === 'linux'" class="dl-distros" role="tablist" aria-label="Distribution">
-                <button v-for="(d, key) in distros" :key="key" type="button" role="tab" :aria-selected="distro === key" @click="distro = key">{{ d.label }}</button>
-            </div>
             <div class="dl-term">
                 <ol>
                     <li v-for="(line, i) in current.steps" :key="line">
                         <span class="dl-prompt" aria-hidden="true">{{ os === 'windows' ? '>' : '$' }}</span>
                         <code>{{ line }}</code>
-                        <span class="dl-step">{{ i === 0 ? 'install PHP' : i === 1 ? 'unpack' : 'run' }}</span>
+                        <span class="dl-step">{{ i === 0 ? 'unpack' : 'run' }}</span>
                     </li>
                 </ol>
                 <button type="button" class="dl-copy" @click="copy(current.steps.join('\n'), 'steps')">{{ copied === 'steps' ? 'Copied' : 'Copy' }}</button>
             </div>
-            <p class="dl-after">Then open <code>http://127.0.0.1:8000</code>. The editor is at <code>/editor</code> and the API at <code>/api/v1</code>. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop it.</p>
+            <p class="dl-after">It opens <code>http://127.0.0.1:8000</code> and works with no internet connection. The editor is at <code>/editor</code> and the API at <code>/api/v1</code>. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop it.</p>
 
             <div class="dl-more" :class="{ open: more }">
                 <button type="button" class="dl-more-head" :aria-expanded="more" @click="more = !more">
@@ -100,6 +95,9 @@ async function copy(text: string, key: string) {
                     <span class="dl-more-icon" aria-hidden="true" />
                 </button>
                 <div v-show="more" class="dl-more-body">
+                    <h3>Already have PHP 8.3+?</h3>
+                    <p>Take the smaller app-only download (Laragon, XAMPP, Homebrew or your distribution's PHP all work): <a :href="`${release}/ommicom-mail.zip`">ommicom-mail.zip</a> or <a :href="`${release}/ommicom-mail.tar.gz`">.tar.gz</a>, then run <code>bin/ommicom</code>.</p>
+
                     <h3>Already on Laravel?</h3>
                     <p>Skip the bundle and add the package to your app. Nothing else runs.</p>
                     <div class="dl-term dl-term-sm">

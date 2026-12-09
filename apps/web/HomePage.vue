@@ -19,21 +19,21 @@ const release = `${source}/releases/latest/download`;
 const platforms: Record<Os, { label: string; note: string; file: string; steps: string[] }> = {
     macos: {
         label: 'macOS',
-        note: 'One small bundle, one PHP process, about 30 MB of RAM. Needs PHP 8.3+.',
-        file: 'ommicom-mail.zip',
-        steps: ['brew install php', 'unzip ommicom-mail.zip && cd ommicom-mail', './bin/ommicom'],
+        note: 'PHP included: unpack and run. One process, about 20 MB of RAM, works offline.',
+        file: 'ommicom-mail-macos-arm64.tar.gz',
+        steps: [`curl -fsSL ${release}/ommicom-mail-macos-arm64.tar.gz | tar xz`, './ommicom-mail/bin/ommicom'],
     },
     windows: {
         label: 'Windows',
-        note: 'One small bundle, one PHP process, about 30 MB of RAM. Needs PHP 8.3+ (Laragon works).',
-        file: 'ommicom-mail.zip',
-        steps: ['scoop install php', 'Expand-Archive ommicom-mail.zip .; cd ommicom-mail', '.\\bin\\ommicom.cmd'],
+        note: 'PHP included: unzip and double-click bin\\ommicom.cmd. About 16 MB of RAM, works offline.',
+        file: 'ommicom-mail-windows-x64.zip',
+        steps: ['Expand-Archive ommicom-mail-windows-x64.zip .', '.\\ommicom-mail\\bin\\ommicom.cmd'],
     },
     linux: {
         label: 'Linux',
-        note: 'One small bundle, one PHP process, about 30 MB of RAM. Needs PHP 8.3+.',
-        file: 'ommicom-mail.tar.gz',
-        steps: ['sudo apt install php-cli php-xml php-mbstring php-curl', `curl -fsSL ${release}/ommicom-mail.tar.gz | tar xz`, './ommicom-mail/bin/ommicom'],
+        note: 'PHP included: unpack and run. One process, about 20 MB of RAM, works offline.',
+        file: 'ommicom-mail-linux-x86_64.tar.gz',
+        steps: [`curl -fsSL ${release}/ommicom-mail-linux-x86_64.tar.gz | tar xz`, './ommicom-mail/bin/ommicom'],
     },
 };
 const current = computed(() => platforms[os.value]);
