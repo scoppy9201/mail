@@ -43,6 +43,25 @@ php artisan vendor:publish --tag=mail-builder-assets
 - The page needs `<meta name="csrf-token">` for Laravel's CSRF check; the editor sends it as `X-CSRF-TOKEN`.
 - To talk to the server some other way, set `editor.adapter = { loadSchema(), preview(document) }`.
 
+## Templates
+
+The **Templates** tab has 11 ready-made emails (onboarding, newsletter, promotion, transactional, lifecycle and events) and your own saved templates. Applying one replaces the blocks; Undo brings yours back.
+
+- **Save as template** stores the current email with a name, category and description.
+- Each saved template can be applied, **updated** with the current email, renamed, duplicated, exported as JSON or deleted.
+- **Import** reads a JSON file written by Export (or a bare `{slots: [...]}` document). Files that use blocks the editor does not have are refused.
+- The search box filters both lists by name, description and category.
+
+Where saved templates are kept:
+
+| Setup | Storage |
+| --- | --- |
+| `templates-url="/api/v1/templates"` | On the server, through the [REST API](rest-api.md#templates) |
+| No `templates-url` | In this browser's `localStorage` (key `ommicom-mail:templates`, change it with `templates-key`) |
+| `editor.adapter.templates = { list, get, create, update, duplicate, remove }` | Your own store, for example a Laravel controller |
+
+The element fires `templates-change` with `{ templates }` after any save, rename, duplicate, import or delete.
+
 The preview is rendered into a sandboxed iframe with scripts disabled, so a slot that holds HTML cannot run code in your admin page.
 
 To try it while developing the package: `vendor/bin/testbench serve`, then open the home page.

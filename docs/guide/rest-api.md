@@ -14,10 +14,16 @@ Base URL: `http://127.0.0.1:8000/api/v1`. Requests and responses are JSON (send 
 | `POST` | `/api/v1/previews` | Editor preview HTML, with slot markers | – |
 | `POST` | `/api/v1/renders` | Final email HTML, plus plain text if asked | ✓ |
 | `POST` | `/api/v1/audits` | Pre-send audit report | ✓ |
+| `GET` | `/api/v1/templates` | Saved templates (`?q=`, `?category=`) | ✓ |
+| `POST` | `/api/v1/templates` | Save a template | ✓ |
+| `GET` | `/api/v1/templates/{id}` | One template, with its document | ✓ |
+| `PATCH` | `/api/v1/templates/{id}` | Rename, recategorise or replace the document | ✓ |
+| `POST` | `/api/v1/templates/{id}/duplicates` | Copy a template | ✓ |
+| `DELETE` | `/api/v1/templates/{id}` | Delete a template | ✓ |
 
 ## Authentication
 
-Set `OMMICOM_API_KEY` in `apps/api/.env` to protect `renders` and `audits`. Clients then send:
+Set `OMMICOM_API_KEY` in `apps/api/.env` to protect `renders`, `audits` and `templates`. Clients then send:
 
 ```
 Authorization: Bearer <OMMICOM_API_KEY>
@@ -75,6 +81,41 @@ Body: the document, plus an optional `"options": {"text": true}`.
 ### `POST /api/v1/audits`
 
 Body: the document. Returns the pre-send report from `EmailPreFlightAuditor`: score, status and one entry per check (accessibility, size and Gmail clipping, links, dark mode, client support…).
+
+## Templates
+
+Saved templates are JSON files in `apps/api/storage/app/templates` (set `OMMICOM_TEMPLATES_PATH` to move them), so the API still needs no database. Back up that folder to keep them.
+
+### `POST /api/v1/templates`
+
+```json
+{
+  "name": "Black Friday 2026",
+  "category": "Promotion",
+  "description": "Main campaign",
+  "document": { "subject": "48 hours only", "slots": [{ "type": "hero", "data": { "title": "Up to 50% off" } }] }
+}
+```
+
+`201` with `Location: /api/v1/templates/{id}` and the template:
+
+```json
+{ "data": { "id": "01M9DMBPBNECG1Q49CM6XBRQGA", "name": "Black Friday 2026", "category": "Promotion", "description": "Main campaign", "document": { … }, "created_at": "2026-12-09T14:47:14+00:00", "updated_at": "2026-12-09T14:47:14+00:00" } }
+```
+
+`name` (max 120) and `document.slots` (max 200 blocks) are required; `category` defaults to `Saved`.
+
+### `GET /api/v1/templates`
+
+`200 {"data": [ … ]}`, newest first. Each entry has the fields above without `document`, plus `subject` and `blocks` (the block count). Filter with `?q=` (name and description) and `?category=`.
+
+### `GET`, `PATCH`, `DELETE /api/v1/templates/{id}`
+
+`GET` returns the full template. `PATCH` takes any of `name`, `category`, `description` and `document`. `DELETE` returns `204`. An unknown id returns `404`.
+
+### `POST /api/v1/templates/{id}/duplicates`
+
+Copies the template as "*name* (copy)", or with the `name` you send. Returns `201`.
 
 ## Errors
 

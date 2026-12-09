@@ -23,7 +23,7 @@
 | | |
 | --- | --- |
 | 🧱 **31 block responsive** | Hero, nội dung, cột, sản phẩm, đếm ngược, feed RSS... tự co về một cột trên điện thoại, giữ bố cục trên Outlook. |
-| 🗂️ **Template có sẵn** | 7 mẫu: chào mừng, newsletter, ra mắt sản phẩm, flash sale, giỏ hàng bỏ dở, sự kiện, khảo sát. Áp dụng một cú nhấp, hoàn tác được. |
+| 🗂️ **Quản lý template** | 11 mẫu dựng sẵn (chào mừng, newsletter, flash sale, xác nhận đơn hàng, đặt lại mật khẩu, hoá đơn...). Lưu template riêng, đổi tên, nhân bản, tìm kiếm, nhập / xuất JSON. |
 | 🔤 **Biến động** | Merge tag kiểu Liquid: `{{ contact.first_name \| default: "bạn" }}`, kèm filter ngày, tiền tệ, số, viết hoa. |
 | 📱 **Preview responsive** | Chuyển Desktop / Mobile, xem trước tiêu đề và preview text như trong hộp thư. |
 | ✅ **Kiểm tra trước khi gửi** | Audit link hỏng, ảnh thiếu alt, dung lượng, khả năng đọc. |
@@ -75,6 +75,9 @@ curl -X POST http://127.0.0.1:8000/api/v1/renders \
 | `POST` | `/api/v1/previews` | HTML preview cho editor |
 | `POST` | `/api/v1/renders` | Document → `{ html, text }` 🔒 |
 | `POST` | `/api/v1/audits` | Báo cáo kiểm tra trước khi gửi 🔒 |
+| `GET` `POST` | `/api/v1/templates` | Danh sách / lưu template 🔒 |
+| `GET` `PATCH` `DELETE` | `/api/v1/templates/{id}` | Xem / sửa / xoá template 🔒 |
+| `POST` | `/api/v1/templates/{id}/duplicates` | Nhân bản template 🔒 |
 
 🔒 Cần `Authorization: Bearer <key>` khi đặt `OMMICOM_API_KEY` trong `apps/api/.env`.
 
