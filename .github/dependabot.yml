@@ -6,6 +6,10 @@ updates:
   - package-ecosystem: npm
     directory: /apps/web
     schedule: { interval: weekly }
+    ignore:
+      # TypeScript 7 (the Go compiler) breaks the build; stay on 5.x for now.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
