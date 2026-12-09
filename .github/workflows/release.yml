@@ -99,7 +99,7 @@ jobs:
             if [ "$code" != 200 ]; then
               # As annotations, so the reason shows on the run page without opening the log.
               echo "::error title=HTTP $code $*::$(head -c 1500 body.txt | tr '\n' ' ')"
-              echo "::error title=server log::$(grep -v Accepted server.log | grep -v Closing | tail -15 | tr '\n' ' ')"
+              echo "::error title=server log::$(grep -m3 -E 'ERROR|Fatal|Exception:' server.log | cut -c1-600 | tr '\n' ' ')"
               exit 1
             fi
           }
