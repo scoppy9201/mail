@@ -18,7 +18,7 @@
                         @if(!empty($logoUrl))
                             <img src="{{ $logoUrl }}" alt="{{ $brandName }}" height="{{ $logoHeight }}" style="display: block; border: 0; outline: none; text-decoration: none; height: {{ $logoHeight }}px; max-width: 100%;">
                         @else
-                            <span style="font-size: 20px; font-weight: 800; letter-spacing: -0.5px; color: {{ $theme['heading_color'] ?? '#0f172a' }};">
+                            <span style="font-size: 20px; font-weight: 800; letter-spacing: -0.5px; color: {{ $data['text_color'] ?? ($theme['heading_color'] ?? '#0f172a') }};">
                                 {{ $brandName }}
                             </span>
                         @endif
