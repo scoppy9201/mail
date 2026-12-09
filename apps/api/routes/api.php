@@ -8,6 +8,7 @@ use Ommicom\Api\Http\Controllers\V1\HealthController;
 use Ommicom\Api\Http\Controllers\V1\PreviewController;
 use Ommicom\Api\Http\Controllers\V1\RenderController;
 use Ommicom\Api\Http\Controllers\V1\SlotController;
+use Ommicom\Api\Http\Controllers\V1\TemplateController;
 use Ommicom\Api\Http\Middleware\RequireApiKey;
 
 /*
@@ -18,6 +19,13 @@ use Ommicom\Api\Http\Middleware\RequireApiKey;
 |   POST /api/v1/previews   editor preview (with slot markers)
 |   POST /api/v1/renders    final email HTML (+ plain text)
 |   POST /api/v1/audits     pre-send audit report
+|
+|   GET    /api/v1/templates                  saved templates (?q=, ?category=)
+|   POST   /api/v1/templates                  save a template
+|   GET    /api/v1/templates/{id}             one template, with its document
+|   PATCH  /api/v1/templates/{id}             rename, recategorise or replace the document
+|   POST   /api/v1/templates/{id}/duplicates  copy a template
+|   DELETE /api/v1/templates/{id}             delete a template
 */
 
 Route::prefix('v1')->name('v1.')->group(function (): void {
@@ -28,5 +36,12 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
     Route::middleware(RequireApiKey::class)->group(function (): void {
         Route::post('renders', [RenderController::class, 'store'])->name('renders.store');
         Route::post('audits', [AuditController::class, 'store'])->name('audits.store');
+
+        Route::get('templates', [TemplateController::class, 'index'])->name('templates.index');
+        Route::post('templates', [TemplateController::class, 'store'])->name('templates.store');
+        Route::get('templates/{template}', [TemplateController::class, 'show'])->name('templates.show');
+        Route::patch('templates/{template}', [TemplateController::class, 'update'])->name('templates.update');
+        Route::post('templates/{template}/duplicates', [TemplateController::class, 'duplicate'])->name('templates.duplicate');
+        Route::delete('templates/{template}', [TemplateController::class, 'destroy'])->name('templates.destroy');
     });
 });
