@@ -26,6 +26,9 @@ if ! "$PHP" -m 2>/dev/null | grep -q "Zend OPcache"; then
     fi
 fi
 
+# Writable folders Laravel needs. Archives and artifact uploads may drop empty folders, so create them every time.
+mkdir -p apps/api/storage/app apps/api/storage/logs apps/api/storage/framework/cache apps/api/storage/framework/views apps/api/storage/framework/sessions apps/api/bootstrap/cache
+
 if [ ! -f apps/api/.env ]; then
     cp apps/api/.env.example apps/api/.env
     "$PHP" apps/api/artisan key:generate --force --quiet

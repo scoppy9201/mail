@@ -118,6 +118,7 @@ jobs:
         run: |
           Set-Location ommicom-mail
           runtime\php.exe -v
+          foreach ($d in 'app','logs','framework\cache','framework\views','framework\sessions') { New-Item -ItemType Directory -Force "apps\api\storage\$d" | Out-Null }
           Copy-Item apps\api\.env.example apps\api\.env
           runtime\php.exe apps\api\artisan key:generate --force
           foreach ($t in 'config:cache','route:cache','event:cache') { runtime\php.exe apps\api\artisan $t }

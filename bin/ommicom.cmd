@@ -21,6 +21,10 @@ set "OPCACHE=-d opcache.enable_cli=1 -d opcache.validate_timestamps=0 -d opcache
     "%PHP%" -d zend_extension=opcache -m 2>nul | findstr /c:"Zend OPcache" >nul && set "OPCACHE=-d zend_extension=opcache %OPCACHE%"
 )
 
+rem Writable folders Laravel needs. Archives may drop empty folders, so create them every time.
+for %%d in (app logs framework\cache framework\views framework\sessions) do if not exist apps\api\storage\%%d mkdir apps\api\storage\%%d
+if not exist apps\api\bootstrap\cache mkdir apps\api\bootstrap\cache
+
 if not exist apps\api\.env (
     copy apps\api\.env.example apps\api\.env >nul
     "%PHP%" apps\api\artisan key:generate --force --quiet
