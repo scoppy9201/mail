@@ -24,6 +24,7 @@ import sdkDotnet from '../../docs/guide/sdk-dotnet.md';
 import sdkPhp from '../../docs/guide/sdk-php.md';
 import security from '../../docs/guide/security.md';
 import embedding from '../../docs/guide/embedding.md';
+import ai from '../../docs/guide/ai.md';
 import performance from '../../docs/guide/performance.md';
 import testing from '../../docs/guide/testing.md';
 
@@ -52,6 +53,7 @@ const groups: [string, [string, string, string, string][]][] = [
     ['Editor', [
         ['editor', 'Drag-and-drop editor', 'The <ommicom-mail-editor> web component.', editor],
         ['embedding', 'Embed anywhere', 'iframe, embed.js or the web component.', embedding],
+        ['ai', 'Write with AI', 'Any chat app, a local model or your own key. Plus the skill.', ai],
         ['slot-schema', 'Slot schema', 'How editors learn the blocks and fields.', slotSchema],
         ['filament', 'Filament builder', 'Blocks in a Filament form.', filament],
         ['filament-field', 'Filament editor field', 'The editor inside Filament.', filamentField],

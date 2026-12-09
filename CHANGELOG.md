@@ -17,8 +17,10 @@ Light, offline and embeddable: about 10× more requests per second on half the m
 - **Template library**: 25 new templates in ten categories (e-commerce, SaaS, education, food and drink, travel, real estate, health, non-profit, seasonal, internal), for 36 in all. Category filters in the Templates tab. Library templates load no remote images.
 - **Offline**: fonts are served locally, a service worker keeps the site and block list, and the site can be installed as an app.
 - **Load protection**: `OMMICOM_RATE_LIMIT` (300 requests per minute per IP), `OMMICOM_MAX_BODY_KB` (512), `OMMICOM_CACHE_ENTRIES` (400).
+- **Write with AI** (AI tab in the editor): describe an email and get it built from your blocks. Free with any chat app (copy the prompt, paste the answer back), offline with Ollama or LM Studio, or with your own key for Gemini, Groq, OpenRouter, OpenAI, Anthropic or any OpenAI-compatible server. Keys stay in the browser; results are undoable.
+- **`skills/ommicom-email`**: a skill that teaches any AI the Ommicom document format, with a block reference, a JSON Schema and examples. `scripts/build-skill.mjs` regenerates it from your own blocks.
 - `scripts/bench.mjs`, a small load test for the API.
-- Docs: *Embed anywhere* and *Performance and offline*.
+- Docs: *Embed anywhere*, *Performance and offline* and *Write with AI*.
 
 ### Changed
 

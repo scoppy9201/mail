@@ -25,6 +25,7 @@ Follow progress in the [issues](https://github.com/scoppy9201/mail/issues). Sugg
 | No internet at the office or on the road | Self-hosted fonts, service worker, everything renders locally |
 | "Our CRM needs an email editor" | `/embed` iframe, `embed.js` with `Ommicom.mount()`, the web component, a plain-form mode |
 | Starting from a blank page | 36 ready-made templates in 16 categories, with filters |
+| "I can't design, and I can't pay for AI" | AI tab: free through any chat app, offline with a local model, or your own key; a skill and JSON Schema for any AI |
 
 ## Next
 
