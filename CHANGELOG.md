@@ -6,6 +6,34 @@ All notable changes to `ommicom/mail` are recorded here. The format follows [Kee
 
 Nothing yet.
 
+## [1.2.0] - 2026-12-09
+
+Light, offline and embeddable: about 10× more requests per second on half the memory, downloads that need nothing installed, an editor you can put in any app, and 25 more templates.
+
+### Added
+
+- **Portable downloads** with PHP included: `ommicom-mail-windows-x64.zip`, `-macos-arm64`, `-macos-x86_64`, `-linux-x86_64` and `-linux-arm64`. Unpack and run, no installer and no internet. Each one is started and checked on its own OS before release.
+- **Embed the editor anywhere**: `/embed` for an `<iframe>`; `embed.js` with `Ommicom.mount()` (`getValue`, `setValue`, `exportHtml`, `onChange`, `onSave`); `<div data-ommicom-editor data-input="#field">` for plain forms; the bare web component at `/assets/ommicom-mail-editor.js`. `OMMICOM_EMBED_ORIGINS` limits which sites may frame it.
+- **Template library**: 25 new templates in ten categories (e-commerce, SaaS, education, food and drink, travel, real estate, health, non-profit, seasonal, internal), for 36 in all. Category filters in the Templates tab. Library templates load no remote images.
+- **Offline**: fonts are served locally, a service worker keeps the site and block list, and the site can be installed as an app.
+- **Load protection**: `OMMICOM_RATE_LIMIT` (300 requests per minute per IP), `OMMICOM_MAX_BODY_KB` (512), `OMMICOM_CACHE_ENTRIES` (400).
+- `scripts/bench.mjs`, a small load test for the API.
+- Docs: *Embed anywhere* and *Performance and offline*.
+
+### Changed
+
+- `bin/ommicom` turns on OPcache and caches config, routes and events on each start. It uses `runtime/php` when the download includes it.
+- Schema, previews, renders and audits are cached on disk, with `ETag` and `304` for `GET`. JSON over 1 KB is gzipped.
+- Site files are served without booting Laravel and are precompressed at build time.
+- The website loads 172 KB of JavaScript instead of 407 KB: docs, changelog and download pages load on demand, and images are files instead of inline data.
+- The editor cancels preview requests made stale by a newer edit, reuses its last 24 previews and never sends an unchanged document twice.
+- The download page and README point to the portable downloads.
+
+### Fixed
+
+- The header block's brand name now follows the block's text colour, so it is readable on dark backgrounds.
+- The "We miss you" template used a button style that does not exist.
+
 ## [1.1.1] - 2026-12-09
 
 A re-release of 1.1.0 with the same code. Use either version.
@@ -109,7 +137,8 @@ Requires PHP 8.3+ and Laravel 12 or 13.
 - Feed blocks fetch only public addresses. They do not follow redirects, they time out, and they ignore responses over 1 MB.
 - The editor preview runs in a sandboxed iframe and is never sent as an email.
 
-[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/scoppy9201/mail/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/scoppy9201/mail/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/scoppy9201/mail/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/scoppy9201/mail/compare/v1.0.0...v1.0.1
