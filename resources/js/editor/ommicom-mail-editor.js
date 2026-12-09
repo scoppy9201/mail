@@ -31,6 +31,7 @@ import {
 
 const STYLESHEET = new URL('./editor.css', import.meta.url).href;
 const RENDER_DELAY_MS = 250;
+const PREVIEW_CACHE_SIZE = 24;
 const DRAG_THRESHOLD_PX = 5;
 const SCROLL_EDGE_PX = 70;
 const TABS = ['blocks', 'templates', 'structure'];
@@ -69,8 +70,8 @@ function fetchAdapter(element) {
 
             return response.json();
         },
-        async preview(documentData) {
-            const response = await fetch(element.getAttribute('preview-url'), { method: 'POST', headers: headers(), credentials: 'same-origin', body: JSON.stringify(documentData) });
+        async preview(documentData, { signal } = {}) {
+            const response = await fetch(element.getAttribute('preview-url'), { method: 'POST', headers: headers(), credentials: 'same-origin', body: JSON.stringify(documentData), signal });
 
             if (!response.ok) {
                 throw new Error(`The preview could not be rendered (${response.status}).`);
@@ -99,6 +100,10 @@ export class OmmicomMailEditor extends HTMLElement {
     #device = 'desktop';
     #renderTimer = null;
     #renderSeq = 0;
+    #renderAbort = null;
+    #renderedKey = '';
+    // Recent previews by document, so undo, redo and switching back cost no request. Small: about 20 KB each.
+    #previewCache = new Map();
     #renderedIds = [];
     #rects = [];
     #drag = null;
@@ -481,6 +486,7 @@ export class OmmicomMailEditor extends HTMLElement {
 
         if (this.#slots.length === 0) {
             this.#renderedIds = [];
+            this.#renderedKey = '';
             this.#refs.iframe.srcdoc = '';
             this.#refs.iframe.style.height = '0px';
             this.#rects = [];
@@ -490,8 +496,36 @@ export class OmmicomMailEditor extends HTMLElement {
             return;
         }
 
+        const documentData = toDocument(this.#slots, this.#base);
+        const key = JSON.stringify(documentData);
+
+        // Nothing changed since the preview on screen (a focus change, a no-op edit): no request, no repaint.
+        if (key === this.#renderedKey) {
+            this.#renderedIds = ids;
+            this.#setStatus('');
+
+            return;
+        }
+
+        // A newer edit makes the request in flight useless: cancel it so the server can drop the work.
+        this.#renderAbort?.abort();
+        this.#renderAbort = new AbortController();
+
         try {
-            const html = await this.#adapter.preview(toDocument(this.#slots, this.#base));
+            let html = this.#previewCache.get(key);
+
+            if (html === undefined) {
+                html = await this.#adapter.preview(documentData, { signal: this.#renderAbort.signal });
+                this.#previewCache.set(key, html);
+
+                if (this.#previewCache.size > PREVIEW_CACHE_SIZE) {
+                    this.#previewCache.delete(this.#previewCache.keys().next().value);
+                }
+            } else {
+                // Most recently used goes last, so the oldest is evicted first.
+                this.#previewCache.delete(key);
+                this.#previewCache.set(key, html);
+            }
 
             // A newer edit started while this preview was rendering: let that one win.
             if (seq !== this.#renderSeq) {
@@ -499,9 +533,14 @@ export class OmmicomMailEditor extends HTMLElement {
             }
 
             this.#renderedIds = ids;
+            this.#renderedKey = key;
             this.#showError(null);
             this.#refs.iframe.srcdoc = html;
         } catch (error) {
+            if (error?.name === 'AbortError') {
+                return;
+            }
+
             if (seq === this.#renderSeq) {
                 this.#showError(error.message);
                 this.#setStatus('');

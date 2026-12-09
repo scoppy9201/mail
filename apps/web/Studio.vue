@@ -3,11 +3,14 @@ import logo from './ommicom-logo.png';
 import SiteHeader from './SiteHeader.vue';
 import SiteFooter from './SiteFooter.vue';
 import HomePage from './HomePage.vue';
-import DocsPage from './DocsPage.vue';
-import ChangelogPage from './ChangelogPage.vue';
-import DownloadPage from './DownloadPage.vue';
 import StudioActions from './StudioActions.vue';
+import { defineAsyncComponent } from 'vue';
 import { starter, useStudio } from './studio';
+
+// Loaded on demand: the docs, changelog and download pages are split into their own files.
+const DocsPage = defineAsyncComponent(() => import('./DocsPage.vue'));
+const ChangelogPage = defineAsyncComponent(() => import('./ChangelogPage.vue'));
+const DownloadPage = defineAsyncComponent(() => import('./DownloadPage.vue'));
 
 const props = defineProps<{ page: 'home' | 'editor' | 'docs' | 'changelog' | 'download' }>();
 const studio = props.page === 'editor' ? useStudio() : undefined;

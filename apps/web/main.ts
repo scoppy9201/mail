@@ -17,3 +17,8 @@ if (host) {
     host.classList.add(page === 'editor' ? 'studio-app' : 'studio-site');
     createApp(Studio, { page }).mount(host);
 }
+
+// Cache the site for offline use. Only over http(s) on a real host, never in the dev server.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !import.meta.url.includes('localhost:5173')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => undefined));
+}
