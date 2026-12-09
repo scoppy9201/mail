@@ -11,7 +11,9 @@ const footer = {
     },
 };
 
-export const TEMPLATE_CATEGORIES = ['Onboarding', 'Newsletter', 'Promotion', 'Transactional', 'Lifecycle', 'Events'];
+import { LIBRARY, LIBRARY_CATEGORIES } from './templates-library.js';
+
+export const TEMPLATE_CATEGORIES = ['Onboarding', 'Newsletter', 'Promotion', 'Transactional', 'Lifecycle', 'Events', ...LIBRARY_CATEGORIES];
 
 export const TEMPLATES = [
     {
@@ -246,11 +248,12 @@ export const TEMPLATES = [
             preview_text: 'Here is 20% off if you want to come back.',
             slots: [
                 { type: 'header', data: { brand_name: '{{company.name}}' } },
-                { type: 'hero', data: { badge: 'We miss you', title: 'Come back for 20% off', subtitle: 'A lot has changed since your last visit. Here is a small thank-you to see what is new.', button_text: 'See what is new', button_url: 'https://example.com/new', bg_color: '#3b1d0f', text_color: '#ffffff', button_style: 'warning' } },
+                { type: 'hero', data: { badge: 'We miss you', title: 'Come back for 20% off', subtitle: 'A lot has changed since your last visit. Here is a small thank-you to see what is new.', button_text: 'See what is new', button_url: 'https://example.com/new', bg_color: '#3b1d0f', text_color: '#ffffff', button_style: 'light' } },
                 { type: 'coupon_code', data: { headline: 'Your welcome-back code', discount_badge: '20% OFF', code: 'COMEBACK20', expires_at: 'Valid for 14 days', button_text: 'Use my code', button_url: 'https://example.com/shop' } },
                 { type: 'body_text', data: { content: '<p>Not interested any more? <a href="{{unsubscribe_url}}">Unsubscribe in one click</a>, no hard feelings.</p>', align: 'center' } },
                 footer,
             ],
         },
     },
+    ...LIBRARY,
 ];
