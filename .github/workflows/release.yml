@@ -1,7 +1,9 @@
 name: Release
 
-# Push a tag such as v1.0.0 to build the download bundle and attach it to a GitHub release.
-# The bundle is the same on every OS: PHP code, production dependencies and the built website.
+# Push a tag such as v1.2.0 to build the downloads and attach them to a GitHub release.
+#   ommicom-mail.zip / .tar.gz              the app only; runs on any PHP 8.3+
+#   ommicom-mail-<os>-<arch>.zip / .tar.gz  the app plus a portable PHP in runtime/: nothing to install
+# Each portable archive is started and checked on its own OS before the release is published.
 on:
   push:
     tags: ['v*']
@@ -9,8 +11,14 @@ on:
 permissions:
   contents: write
 
+env:
+  # Static PHP builds from static-php-cli (https://static-php.dev): one self-contained binary, no installer.
+  SPC: https://dl.static-php.dev/static-php-cli
+  PHP_UNIX: 8.4.23
+  PHP_WINDOWS: 8.4.20
+
 jobs:
-  bundle:
+  app:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -32,35 +40,118 @@ jobs:
           out=build/ommicom-mail
           mkdir -p "$out/apps/api" "$out/apps/web"
           cp -r src config resources routes vendor bin composer.json LICENSE.md README.md CHANGELOG.md "$out/"
-          cp -r apps/api/app apps/api/bootstrap apps/api/public apps/api/routes apps/api/artisan apps/api/.env.example "$out/apps/api/"
-          mkdir -p "$out/apps/api/storage/framework/cache" "$out/apps/api/storage/framework/views" "$out/apps/api/storage/logs"
+          cp -r apps/api/app apps/api/bootstrap apps/api/config apps/api/public apps/api/routes apps/api/artisan apps/api/server.php apps/api/.env.example "$out/apps/api/"
+          mkdir -p "$out/apps/api/storage/app" "$out/apps/api/storage/framework/cache" "$out/apps/api/storage/framework/views" "$out/apps/api/storage/logs"
+          rm -f "$out"/apps/api/bootstrap/cache/*.php
           cp -r apps/web/dist "$out/apps/web/"
           rm -rf "$out/resources/js"
           # Trim what a running app never reads.
           find "$out/vendor" -type d \( -name tests -o -name Tests -o -name docs -o -name .github \) -prune -exec rm -rf {} +
           find "$out/vendor" -type f \( -name '*.md' -o -name 'phpunit.xml*' -o -name '.gitattributes' \) -delete
           chmod +x "$out/bin/ommicom"
+          du -sh "$out"
 
-      - name: Smoke test
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: build/ommicom-mail, include-hidden-files: true }
+
+  package:
+    needs: app
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: linux-x86_64, runner: ubuntu-latest, php: linux-x86_64, smoke: true }
+          - { target: linux-arm64, runner: ubuntu-24.04-arm, php: linux-aarch64, smoke: true }
+          - { target: macos-arm64, runner: macos-latest, php: macos-aarch64, smoke: true }
+          - { target: macos-x86_64, runner: ubuntu-latest, php: macos-x86_64, smoke: false }
+          - { target: windows-x64, runner: windows-latest, php: win, smoke: true }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: app, path: ommicom-mail }
+
+      - name: Add portable PHP
         run: |
-          cd build/ommicom-mail
-          PORT=8123 ./bin/ommicom &
-          server=$!
-          sleep 3
-          curl -fsS http://127.0.0.1:8123/api/v1/health
+          set -e
+          mkdir -p ommicom-mail/runtime
+          if [ "${{ matrix.php }}" = win ]; then
+            curl -fsSL "$SPC/windows/spc-max/php-$PHP_WINDOWS-cli-win.zip" -o php.zip
+            unzip -q php.zip -d ommicom-mail/runtime
+          else
+            curl -fsSL "$SPC/common/php-$PHP_UNIX-cli-${{ matrix.php }}.tar.gz" | tar -xz -C ommicom-mail/runtime
+            chmod +x ommicom-mail/runtime/php ommicom-mail/bin/ommicom
+          fi
+          ls -l ommicom-mail/runtime
+
+      - name: Smoke test (Linux, macOS)
+        if: matrix.smoke && runner.os != 'Windows'
+        run: |
+          cd ommicom-mail
+          runtime/php -v
+          PORT=8123 ./bin/ommicom > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8123/api/v1/health && break; sleep 1; done
           curl -fsS http://127.0.0.1:8123/ -o /dev/null
+          curl -fsS --compressed http://127.0.0.1:8123/assets/studio.js -o /dev/null
           curl -fsS -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' \
             -d '{"slots":[{"type":"body_text","data":{"content":"<p>Hi</p>"}}]}' \
             http://127.0.0.1:8123/api/v1/renders -o /dev/null
-          kill "$server"
-          rm -f apps/api/.env
+          pkill -f "runtime/php" || true
+          tail -5 server.log
+          rm -rf apps/api/.env server.log apps/api/bootstrap/cache/*.php apps/api/storage/framework/cache/responses apps/api/storage/framework/cache/data
+
+      - name: Smoke test (Windows)
+        if: matrix.smoke && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Set-Location ommicom-mail
+          runtime\php.exe -v
+          Copy-Item apps\api\.env.example apps\api\.env
+          runtime\php.exe apps\api\artisan key:generate --force
+          foreach ($t in 'config:cache','route:cache','event:cache') { runtime\php.exe apps\api\artisan $t }
+          $p = Start-Process runtime\php.exe -ArgumentList '-d','opcache.enable_cli=1','-S','127.0.0.1:8123','-t','apps\api\public','apps\api\server.php' -PassThru
+          $ok = $false
+          foreach ($i in 1..30) { try { Invoke-RestMethod http://127.0.0.1:8123/api/v1/health | Out-Null; $ok = $true; break } catch { Start-Sleep 1 } }
+          if (-not $ok) { throw 'The server did not start.' }
+          Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8123/ | Out-Null
+          Invoke-RestMethod -Method Post -ContentType 'application/json' -Headers @{ Accept = 'application/json' } `
+            -Body '{"slots":[{"type":"body_text","data":{"content":"<p>Hi</p>"}}]}' http://127.0.0.1:8123/api/v1/renders | Out-Null
+          Stop-Process $p.Id
+          Start-Sleep 1
+          Remove-Item -Recurse -Force apps\api\.env, apps\api\bootstrap\cache\*.php, apps\api\storage\framework\cache\responses, apps\api\storage\framework\cache\data -ErrorAction SilentlyContinue
 
       - name: Archive
+        run: |
+          set -e
+          name="ommicom-mail-${{ matrix.target }}"
+          if [ "${{ matrix.php }}" = win ]; then
+            7z a -tzip -mx=9 "$name.zip" ommicom-mail > /dev/null
+          else
+            tar -czf "$name.tar.gz" ommicom-mail
+          fi
+          ls -lh "$name".*
+
+      - uses: actions/upload-artifact@v4
+        with: { name: 'pkg-${{ matrix.target }}', path: 'ommicom-mail-${{ matrix.target }}.*' }
+
+  release:
+    needs: [app, package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with: { name: app, path: build/ommicom-mail }
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'pkg-*', path: build, merge-multiple: true }
+
+      - name: App-only archives and checksums
         working-directory: build
         run: |
+          chmod +x ommicom-mail/bin/ommicom
           zip -qr9 ommicom-mail.zip ommicom-mail
           tar -czf ommicom-mail.tar.gz ommicom-mail
-          sha256sum ommicom-mail.zip ommicom-mail.tar.gz > SHA256SUMS
+          sha256sum ommicom-mail*.zip ommicom-mail*.tar.gz > SHA256SUMS
           ls -lh
 
       - name: Release notes from CHANGELOG.md
@@ -72,14 +163,30 @@ jobs:
             on && /^\[[^]]+\]: / { next }
             on { print }
           ' CHANGELOG.md > build/NOTES.md
-          printf '\n---\n\n**Download:** `ommicom-mail.zip` (macOS, Windows) or `ommicom-mail.tar.gz` (Linux), then run `bin/ommicom`. Needs PHP 8.3+.\n' >> build/NOTES.md
-          test -s build/NOTES.md && cat build/NOTES.md
+          test -s build/NOTES.md
+          cat >> build/NOTES.md <<'EOF'
+
+          ---
+
+          ### Download
+
+          | System | Portable: nothing to install | App only: needs PHP 8.3+ |
+          | --- | --- | --- |
+          | Windows x64 | `ommicom-mail-windows-x64.zip`, then run `bin\ommicom.cmd` | `ommicom-mail.zip` |
+          | macOS Apple silicon | `ommicom-mail-macos-arm64.tar.gz`, then `./bin/ommicom` | `ommicom-mail.tar.gz` |
+          | macOS Intel | `ommicom-mail-macos-x86_64.tar.gz` | `ommicom-mail.tar.gz` |
+          | Linux x86_64 | `ommicom-mail-linux-x86_64.tar.gz` | `ommicom-mail.tar.gz` |
+          | Linux ARM64 | `ommicom-mail-linux-arm64.tar.gz` | `ommicom-mail.tar.gz` |
+
+          Everything runs on your machine with no internet connection. Check downloads against `SHA256SUMS`.
+          EOF
+          cat build/NOTES.md
 
       - uses: softprops/action-gh-release@v3
         with:
           name: Ommicom Mail ${{ github.ref_name }}
           body_path: build/NOTES.md
           files: |
-            build/ommicom-mail.zip
-            build/ommicom-mail.tar.gz
+            build/ommicom-mail*.zip
+            build/ommicom-mail*.tar.gz
             build/SHA256SUMS
