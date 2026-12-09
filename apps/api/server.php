@@ -18,7 +18,7 @@ $file = null;
 
 if (preg_match('#^/assets/([\w.-]+)$#', $path, $match) === 1) {
     $file = $dist.'/assets/'.$match[1];
-} elseif (in_array($path, ['/sw.js', '/manifest.webmanifest'], true)) {
+} elseif (in_array($path, ['/sw.js', '/manifest.webmanifest', '/embed.js'], true)) {
     $file = $dist.$path;
 }
 

@@ -11,6 +11,10 @@ const files = new Map([
     ['/docs', ['index.html', 'text/html; charset=utf-8']],
     ['/changelog', ['index.html', 'text/html; charset=utf-8']],
     ['/download', ['index.html', 'text/html; charset=utf-8']],
+    ['/embed', ['embed.html', 'text/html; charset=utf-8']],
+    ['/embed.js', ['embed.js', 'text/javascript; charset=utf-8']],
+    ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']],
+    ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
     ['/assets/studio.js', ['assets/studio.js', 'text/javascript; charset=utf-8']],
     ['/assets/studio.css', ['assets/studio.css', 'text/css; charset=utf-8']],
     ['/assets/ommicom-logo.png', ['assets/ommicom-logo.png', 'image/png']],
@@ -35,8 +39,8 @@ createServer(async (incoming, outgoing) => {
         return;
     }
 
-    const types = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', svg: 'image/svg+xml' };
-    const asset = url.pathname.match(/^\/assets\/([\w.-]+)\.(js|css|png|svg)$/);
+    const types = { js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', png: 'image/png', svg: 'image/svg+xml', woff2: 'font/woff2' };
+    const asset = url.pathname.match(/^\/assets\/([\w.-]+)\.(js|css|png|svg|woff2)$/);
     // Any path without a file extension is a page of the site: the Vue app picks it from the URL.
     const page = !/\.\w+$/.test(url.pathname) ? files.get('/') : undefined;
     const file = files.get(url.pathname) ?? page ?? (asset ? [`assets/${asset[1]}.${asset[2]}`, types[asset[2]]] : undefined);

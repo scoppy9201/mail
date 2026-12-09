@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ommicom Mail editor</title>
+    <link rel="stylesheet" href="/assets/editor.css">
+    <style>
+        html, body { height: 100%; margin: 0; }
+        body { font-family: system-ui, sans-serif; }
+        ommicom-mail-editor { display: block; height: 100%; }
+        ommicom-mail-editor .ome { height: 100%; border-radius: 0; border: 0; }
+    </style>
+</head>
+<body>
+    <ommicom-mail-editor schema-url="/api/v1/slots" preview-url="/api/v1/previews"></ommicom-mail-editor>
+    <script type="module" src="/assets/embed-page.js"></script>
+</body>
+</html>

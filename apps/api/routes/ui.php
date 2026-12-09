@@ -25,6 +25,20 @@ Route::get('assets/{file}', function (string $file) use ($dist, $types) {
     return response()->file($path, ['Content-Type' => $type, 'Cache-Control' => 'public, max-age=3600']);
 });
 
+// The embeddable editor: the page loaded in the iframe, and the script host pages include.
+// OMMICOM_EMBED_ORIGINS="https://crm.example.com https://admin.example.com" limits which sites may frame the editor.
+Route::get('embed', function () use ($dist) {
+    $origins = trim((string) env('OMMICOM_EMBED_ORIGINS', ''));
+    $headers = ['Content-Type' => 'text/html; charset=utf-8'];
+
+    if ($origins !== '' && $origins !== '*') {
+        $headers['Content-Security-Policy'] = "frame-ancestors 'self' ".$origins;
+    }
+
+    return response()->file($dist.'/embed.html', $headers);
+});
+Route::get('embed.js', fn () => response()->file($dist.'/embed.js', ['Content-Type' => 'text/javascript; charset=utf-8', 'Cache-Control' => 'public, max-age=3600', 'Access-Control-Allow-Origin' => '*']));
+
 // Every page of the site is the same index.html; the Vue app picks the page from the URL.
 Route::get('{page?}', fn () => response()->file($dist.'/index.html', ['Content-Type' => 'text/html; charset=utf-8']))
-    ->where('page', '^(?!api/|up$).*');
+    ->where('page', '^(?!api/|up$|embed).*');
