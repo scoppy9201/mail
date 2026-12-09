@@ -6,6 +6,24 @@ All notable changes to `ommicom/mail` are recorded here. The format follows [Kee
 
 Nothing yet.
 
+## [1.1.0] - 2026-12-09
+
+Template management: save your own templates, find them again and move them between installs.
+
+### Added
+
+- `GET/POST /api/v1/templates`, `GET/PATCH/DELETE /api/v1/templates/{id}` and `POST /api/v1/templates/{id}/duplicates`. Templates are JSON files in `storage/app/templates` (`OMMICOM_TEMPLATES_PATH`), so the API still needs no database. They sit behind `OMMICOM_API_KEY` like `renders` and `audits`.
+- Editor: **Save as template**, and for each saved template Apply, Update, Rename, Duplicate, Export and Delete.
+- Editor: search across saved and ready-made templates by name, description and category.
+- Editor: import and export templates as JSON files. Imports that use unknown blocks are refused.
+- Editor: `templates-url` stores templates on the server; without it they stay in the browser's localStorage (`templates-key`). A custom store can be set with `editor.adapter.templates`. The element fires `templates-change`.
+- Four ready-made templates: order confirmation, password reset, monthly invoice and "We miss you". A new Transactional category.
+
+### Changed
+
+- GitHub Actions: checkout v7, setup-node v7, setup-dotnet v6, action-gh-release v3.
+- esbuild 0.28.2 for the website build.
+
 ## [1.0.1] - 2026-12-09
 
 Project housekeeping. No code changes to the package, API or editor.
@@ -87,6 +105,7 @@ Requires PHP 8.3+ and Laravel 12 or 13.
 - Feed blocks fetch only public addresses. They do not follow redirects, they time out, and they ignore responses over 1 MB.
 - The editor preview runs in a sandboxed iframe and is never sent as an email.
 
-[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/scoppy9201/mail/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/scoppy9201/mail/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/scoppy9201/mail/releases/tag/v1.0.0
