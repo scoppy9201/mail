@@ -1128,3 +1128,32 @@ ommicom-mail-editor.is-dragging .ome {
     display: flex;
     gap: 6px;
 }
+
+.ome-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 14px 0 4px;
+}
+
+.ome-chip {
+    background: var(--ome-surface);
+    border: 1px solid var(--ome-line);
+    border-radius: 999px;
+    color: var(--ome-muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    padding: 3px 9px;
+}
+
+.ome-chip:hover {
+    border-color: var(--ome-accent);
+    color: var(--ome-accent);
+}
+
+.ome-chip[aria-pressed='true'] {
+    background: var(--ome-accent);
+    border-color: var(--ome-accent);
+    color: #fff;
+}

@@ -1347,6 +1347,7 @@ class OmmicomMailEditor extends HTMLElement {
     #templateStore = null;
     #saved = [];
     #templateQuery = '';
+    #templateCategory = '';
     #templateForm = null;
     #schema = new Map();
     #groups = [];
@@ -2102,7 +2103,23 @@ class OmmicomMailEditor extends HTMLElement {
 
         let shown = 0;
 
+        const usable = TEMPLATES.filter((t) => t.document.slots.every((slot) => this.#schema.has(slot.type)));
+        const chip = (value, label) => h('button', {
+            type: 'button',
+            class: 'ome-chip',
+            'aria-pressed': String(this.#templateCategory === value),
+            onclick: () => { this.#templateCategory = value; this.#renderTemplates(); },
+        }, label);
+
+        templates.append(h('div', { class: 'ome-chips', role: 'group', 'aria-label': 'Filter ready-made templates by category' },
+            chip('', `All ${usable.length}`),
+            TEMPLATE_CATEGORIES.filter((c) => usable.some((t) => t.category === c)).map((c) => chip(c, c))));
+
         for (const category of TEMPLATE_CATEGORIES) {
+            if (this.#templateCategory !== '' && category !== this.#templateCategory) {
+                continue;
+            }
+
             const items = TEMPLATES.filter((t) => t.category === category && this.#matchesTemplate(t) && t.document.slots.every((slot) => this.#schema.has(slot.type)));
 
             if (items.length === 0) {
