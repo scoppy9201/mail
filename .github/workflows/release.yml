@@ -157,6 +157,7 @@ jobs:
       - name: Release notes from CHANGELOG.md
         run: |
           version="${GITHUB_REF_NAME#v}"
+          version="${version%%-*}"   # v1.2.0-rc.1 uses the 1.2.0 notes
           awk -v v="$version" '
             $0 ~ "^## \\[" v "\\]" { on = 1; next }
             on && /^## \[/ { exit }
@@ -185,6 +186,7 @@ jobs:
       - uses: softprops/action-gh-release@v3
         with:
           name: Ommicom Mail ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
           body_path: build/NOTES.md
           files: |
             build/ommicom-mail*.zip
