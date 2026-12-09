@@ -6,10 +6,10 @@ defineEmits<{ action: [action: 'audit' | 'export'] }>();
 <template>
     <div class="studio-actions">
         <button class="studio-button" type="button" :disabled="!ready || !!pending" @click="$emit('action', 'audit')">
-            {{ pending === 'audit' ? 'Checking…' : 'Run the pre-send check' }}
+            {{ pending === 'audit' ? 'Checking…' : 'Pre-send check' }}
         </button>
         <button class="studio-button studio-primary" type="button" :disabled="!ready || !!pending" @click="$emit('action', 'export')">
-            {{ pending === 'export' ? 'Preparing…' : 'Download the HTML' }}
+            {{ pending === 'export' ? 'Preparing…' : 'Download HTML' }}
         </button>
     </div>
 </template>

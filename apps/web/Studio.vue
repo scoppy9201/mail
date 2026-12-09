@@ -4,6 +4,7 @@ import SiteHeader from './SiteHeader.vue';
 import SiteFooter from './SiteFooter.vue';
 import HomePage from './HomePage.vue';
 import StudioActions from './StudioActions.vue';
+import AuditDialog from './AuditDialog.vue';
 import { defineAsyncComponent } from 'vue';
 import { starter, useStudio } from './studio';
 
@@ -26,6 +27,7 @@ const studio = props.page === 'editor' ? useStudio() : undefined;
             </div>
         </header>
         <p role="status" class="studio-feedback">{{ studio.feedback.value }}</p>
+        <AuditDialog v-if="studio.report.value" :report="studio.report.value" @close="studio.report.value = undefined" />
         <div class="studio-frame studio-frame-full">
             <ommicom-mail-editor
                 v-if="studio.sessionReady.value"

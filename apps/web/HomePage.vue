@@ -2,6 +2,7 @@
 import shot from './editor-shot.png';
 import { computed, onMounted, ref } from 'vue';
 import StudioActions from './StudioActions.vue';
+import AuditDialog from './AuditDialog.vue';
 import EditorMock from './EditorMock.vue';
 import { demoDocument, source, useStudio } from './studio';
 import { highlight, snippets } from './snippets';
@@ -251,15 +252,7 @@ async function copy(text: string) {
             </div>
 
             <p role="status" class="studio-feedback">{{ feedback }}</p>
-            <section v-if="report" class="studio-report" aria-live="polite">
-                <h3>Pre-send results · <span class="studio-score">{{ report.score }}/100</span></h3>
-                <ul>
-                    <li v-for="check in report.checks" :key="check.id" :data-status="check.status">
-                        <strong>{{ check.title }}</strong>
-                        <p>{{ check.recommendation ?? check.message }}</p>
-                    </li>
-                </ul>
-            </section>
+            <AuditDialog v-if="report" :report="report" @close="report = undefined" />
 
             <div class="studio-frame">
                 <ommicom-mail-editor
