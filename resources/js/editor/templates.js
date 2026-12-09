@@ -11,7 +11,7 @@ const footer = {
     },
 };
 
-export const TEMPLATE_CATEGORIES = ['Onboarding', 'Newsletter', 'Promotion', 'Lifecycle', 'Events'];
+export const TEMPLATE_CATEGORIES = ['Onboarding', 'Newsletter', 'Promotion', 'Transactional', 'Lifecycle', 'Events'];
 
 export const TEMPLATES = [
     {
@@ -165,6 +165,90 @@ export const TEMPLATES = [
                 { type: 'body_text', data: { content: '<h2>How likely are you to recommend us?</h2><p>Your answer goes straight to the team, and it takes one click.</p>', align: 'center' } },
                 { type: 'rating_bar', data: { question: 'How likely are you to recommend {{company.name}} to a friend?', scale_type: '10', base_url: 'https://example.com/nps?score=', low_label: 'Not likely', high_label: 'Very likely' } },
                 { type: 'body_text', data: { content: '<p>Thank you for helping us get better.</p>', align: 'center' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'order-confirmation',
+        name: 'Order confirmation',
+        category: 'Transactional',
+        description: 'Confirm a purchase with the receipt and what happens next.',
+        colors: ['#ffffff', '#4f8a2a', '#f4f8f0'],
+        document: {
+            subject: 'Order {{order.number}} confirmed ✔',
+            preview_text: 'Thanks for your order. Here is your receipt.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}', tagline: 'Order confirmation' } },
+                { type: 'body_text', data: { content: '<h2>Thanks, {{contact.first_name | default: "there"}}!</h2><p>We have your order and are getting it ready. You will get another email when it ships.</p>', align: 'left' } },
+                { type: 'order_receipt', data: { order_number: '{{order.number}}', order_date: '{{order.date}}', currency: '$', items: [
+                    { item: 'Linen shirt', qty: 1, unit_price: '48.00', total: '48.00' },
+                    { item: 'Canvas tote', qty: 2, unit_price: '15.00', total: '30.00' },
+                ], subtotal: '78.00', shipping: '5.00', tax: '6.24', grand_total: '89.24', notes: 'Estimated delivery: 3–5 working days.' } },
+                { type: 'button', data: { text: 'Track your order', url: 'https://example.com/orders', style: 'primary', align: 'center' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'password-reset',
+        name: 'Password reset',
+        category: 'Transactional',
+        description: 'A short, safe reset link with an expiry note.',
+        colors: ['#ffffff', '#13210d', '#f4f8f0'],
+        document: {
+            subject: 'Reset your {{company.name}} password',
+            preview_text: 'This link works for the next 60 minutes.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}' } },
+                { type: 'body_text', data: { content: '<h2>Reset your password</h2><p>Hi {{contact.first_name | default: "there"}}, someone asked to reset the password for {{contact.email}}. If it was you, use the button below. The link works for 60 minutes.</p>', align: 'left' } },
+                { type: 'button', data: { text: 'Choose a new password', url: '{{reset_url}}', style: 'primary', align: 'left' } },
+                { type: 'divider', data: {} },
+                { type: 'body_text', data: { content: '<p><small>Did not ask for this? You can ignore this email; your password stays the same.</small></p>', align: 'left' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 'invoice',
+        name: 'Monthly invoice',
+        category: 'Transactional',
+        description: 'Billing summary with usage figures and a pay button.',
+        colors: ['#13210d', '#4f8a2a', '#ffffff'],
+        document: {
+            subject: 'Your {{company.name}} invoice for {{invoice.month}}',
+            preview_text: 'Amount due: {{invoice.total}}. Paid automatically on {{invoice.due_date}}.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}', tagline: 'Billing' } },
+                { type: 'stat_box', data: { heading: 'This month', stats: [
+                    { value: '{{invoice.total}}', label: 'Amount due' },
+                    { value: '12,480', label: 'Emails sent' },
+                    { value: '{{invoice.due_date}}', label: 'Due date' },
+                ] } },
+                { type: 'data_table', data: { heading: 'Invoice {{invoice.number}}', headers: ['Item', 'Qty', 'Amount'], rows: [
+                    { cells: ['Growth plan', '1', '$49.00'] },
+                    { cells: ['Extra contacts (2,000)', '1', '$10.00'] },
+                    { cells: ['Total', '', '$59.00'] },
+                ] } },
+                { type: 'button', data: { text: 'View and pay invoice', url: 'https://example.com/billing', style: 'primary', align: 'center' } },
+                footer,
+            ],
+        },
+    },
+    {
+        id: 're-engagement',
+        name: 'We miss you',
+        category: 'Lifecycle',
+        description: 'Win back inactive subscribers with an offer and an easy way out.',
+        colors: ['#3b1d0f', '#e0781f', '#fff7ef'],
+        document: {
+            subject: 'It has been a while, {{contact.first_name | default: "friend"}}',
+            preview_text: 'Here is 20% off if you want to come back.',
+            slots: [
+                { type: 'header', data: { brand_name: '{{company.name}}' } },
+                { type: 'hero', data: { badge: 'We miss you', title: 'Come back for 20% off', subtitle: 'A lot has changed since your last visit. Here is a small thank-you to see what is new.', button_text: 'See what is new', button_url: 'https://example.com/new', bg_color: '#3b1d0f', text_color: '#ffffff', button_style: 'warning' } },
+                { type: 'coupon_code', data: { headline: 'Your welcome-back code', discount_badge: '20% OFF', code: 'COMEBACK20', expires_at: 'Valid for 14 days', button_text: 'Use my code', button_url: 'https://example.com/shop' } },
+                { type: 'body_text', data: { content: '<p>Not interested any more? <a href="{{unsubscribe_url}}">Unsubscribe in one click</a>, no hard feelings.</p>', align: 'center' } },
                 footer,
             ],
         },
