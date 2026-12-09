@@ -13,10 +13,10 @@ jobs:
   bundle:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with: { php-version: '8.3', coverage: none }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
 
       - name: Production PHP dependencies
@@ -75,7 +75,7 @@ jobs:
           printf '\n---\n\n**Download:** `ommicom-mail.zip` (macOS, Windows) or `ommicom-mail.tar.gz` (Linux), then run `bin/ommicom`. Needs PHP 8.3+.\n' >> build/NOTES.md
           test -s build/NOTES.md && cat build/NOTES.md
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           name: Ommicom Mail ${{ github.ref_name }}
           body_path: build/NOTES.md
