@@ -8,9 +8,7 @@ Nothing yet.
 
 ## [1.1.1] - 2026-12-09
 
-### Fixed
-
-- The prebuilt editor in `resources/dist` (used by Filament and the package's published assets) now includes the template management from 1.1.0. The 1.1.0 tag shipped the older bundle.
+A re-release of 1.1.0 with the same code. Use either version.
 
 ## [1.1.0] - 2026-12-09
 
