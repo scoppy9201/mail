@@ -90,16 +90,22 @@ jobs:
         run: |
           cd ommicom-mail
           runtime/php -v
+          runtime/php -m | tr '\n' ' '; echo
           PORT=8123 ./bin/ommicom > server.log 2>&1 &
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8123/api/v1/health && break; sleep 1; done
-          curl -fsS http://127.0.0.1:8123/ -o /dev/null
-          curl -fsS --compressed http://127.0.0.1:8123/assets/studio.js -o /dev/null
-          curl -fsS -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' \
-            -d '{"slots":[{"type":"body_text","data":{"content":"<p>Hi</p>"}}]}' \
-            http://127.0.0.1:8123/api/v1/renders -o /dev/null
+          check() {
+            code=$(curl -s -o body.txt -w '%{http_code}' "$@")
+            echo "$code $*"
+            if [ "$code" != 200 ]; then head -c 3000 body.txt; echo; tail -40 server.log; tail -60 apps/api/storage/logs/*.log 2>/dev/null; exit 1; fi
+          }
+          check http://127.0.0.1:8123/api/v1/health
+          check http://127.0.0.1:8123/
+          check --compressed http://127.0.0.1:8123/assets/studio.js
+          check -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' \
+            -d '{"slots":[{"type":"body_text","data":{"content":"<p>Hi</p>"}}]}' http://127.0.0.1:8123/api/v1/renders
           pkill -f "runtime/php" || true
           tail -5 server.log
-          rm -rf apps/api/.env server.log apps/api/bootstrap/cache/*.php apps/api/storage/framework/cache/responses apps/api/storage/framework/cache/data
+          rm -rf apps/api/.env server.log body.txt apps/api/bootstrap/cache/*.php apps/api/storage/framework/cache/responses apps/api/storage/framework/cache/data
 
       - name: Smoke test (Windows)
         if: matrix.smoke && runner.os == 'Windows'
