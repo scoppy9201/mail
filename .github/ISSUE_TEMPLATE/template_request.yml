@@ -1,0 +1,23 @@
+name: Template request
+description: Ask for a new ready-made email template.
+title: "[Template]: "
+labels: [template]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options: [Onboarding, Newsletter, Promotion, Transactional, Event, Feedback, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: What is the email for?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example or reference
+      description: A screenshot or a link to an email you like.

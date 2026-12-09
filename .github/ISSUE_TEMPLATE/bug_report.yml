@@ -1,0 +1,74 @@
+name: Bug report
+description: Something does not work as described.
+title: "[Bug]: "
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report this. Please search existing issues first.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Laravel package
+        - Editor
+        - REST API
+        - Website / docs
+        - Download bundle
+        - SDK (Node.js)
+        - SDK (React)
+        - SDK (.NET)
+        - SDK (PHP)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "1.0.1"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the editor
+        2. Add a Hero block
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: document
+    attributes:
+      label: Email document or code
+      description: The smallest document JSON or code that shows the problem.
+      render: json
+  - type: input
+    id: client
+    attributes:
+      label: Email client
+      description: For rendering bugs, where the email looks wrong.
+      placeholder: Outlook 2021 on Windows, Gmail on iOS...
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      value: |
+        - OS:
+        - PHP:
+        - Laravel:
+        - Browser:
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      render: shell
