@@ -1022,3 +1022,109 @@ ommicom-mail-editor.is-dragging .ome {
         display: none;
     }
 }
+
+/* Saved templates */
+
+.ome-template-actions {
+    display: flex;
+    gap: 6px;
+    margin: 8px 0 12px;
+}
+
+.ome-template-btn {
+    background: var(--ome-surface);
+    border: 1px solid var(--ome-line-strong);
+    border-radius: 8px;
+    color: var(--ome-ink);
+    cursor: pointer;
+    flex: 1;
+    font: inherit;
+    font-size: 12px;
+    padding: 7px 8px;
+}
+
+.ome-template-btn:hover {
+    border-color: var(--ome-accent);
+    color: var(--ome-accent);
+}
+
+.ome-template-save {
+    border-color: var(--ome-accent);
+    color: var(--ome-accent);
+    flex: 2;
+    font-weight: 600;
+}
+
+.ome-template-saved {
+    cursor: default;
+    display: block;
+    padding: 0;
+}
+
+.ome-template-main {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    display: grid;
+    font: inherit;
+    gap: 10px;
+    grid-template-columns: 54px 1fr;
+    padding: 8px;
+    text-align: left;
+    width: 100%;
+}
+
+.ome-template-acts {
+    border-top: 1px dashed var(--ome-line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 4px 6px;
+}
+
+.ome-template-act {
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--ome-muted);
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    padding: 3px 7px;
+}
+
+.ome-template-act:hover,
+.ome-template-act:focus-visible {
+    background: var(--ome-accent-soft);
+    color: var(--ome-accent);
+}
+
+.ome-template-act.is-danger:hover {
+    background: #fdecec;
+    color: #b42318;
+}
+
+.ome-template-act.is-primary {
+    background: var(--ome-accent);
+    color: #fff;
+}
+
+.ome-template-form {
+    background: var(--ome-accent-soft);
+    border: 1px solid var(--ome-accent);
+    border-radius: var(--ome-radius);
+    display: grid;
+    gap: 6px;
+    margin-bottom: 12px;
+    padding: 10px;
+}
+
+.ome-template-form strong {
+    font-size: 12px;
+}
+
+.ome-template-form-row {
+    display: flex;
+    gap: 6px;
+}
