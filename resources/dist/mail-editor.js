@@ -1276,6 +1276,204 @@ function localStore(key = 'ommicom-mail:templates', storage = globalThis.localSt
     };
 }
 
+// ---- ai.js
+// AI writing for the editor. Pure functions plus plain fetch calls: no SDK, no dependency, no server in between.
+//
+// Three ways to use it, cheapest first:
+//   1. Copy the prompt into any chat (ChatGPT, Claude, Gemini, …), paste the JSON back. Free, no key.
+//   2. A model on this machine (Ollama, LM Studio). Free and offline.
+//   3. Your own key for OpenAI, Anthropic, Google Gemini, Groq or OpenRouter. The key stays in this browser.
+//
+// The same block description is used to build the skill in skills/ommicom-email (scripts/build-skill.mjs).
+
+const AI_PROVIDERS = [
+    { id: 'ollama', label: 'Ollama (this computer)', kind: 'openai', baseUrl: 'http://localhost:11434/v1', model: 'llama3.2', key: false, note: 'Free and offline. Start Ollama with OLLAMA_ORIGINS=* so the browser may call it.' },
+    { id: 'lmstudio', label: 'LM Studio (this computer)', kind: 'openai', baseUrl: 'http://localhost:1234/v1', model: 'local-model', key: false, note: 'Free and offline. Turn on the local server and CORS in LM Studio.' },
+    { id: 'gemini', label: 'Google Gemini', kind: 'openai', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash', key: true, note: 'Has a free tier. Key from aistudio.google.com.' },
+    { id: 'groq', label: 'Groq', kind: 'openai', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile', key: true, note: 'Has a free tier. Key from console.groq.com.' },
+    { id: 'openrouter', label: 'OpenRouter', kind: 'openai', baseUrl: 'https://openrouter.ai/api/v1', model: 'meta-llama/llama-3.3-70b-instruct:free', key: true, note: 'Many free models (names ending in :free).' },
+    { id: 'openai', label: 'OpenAI (ChatGPT)', kind: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', key: true, note: 'Paid. Key from platform.openai.com.' },
+    { id: 'anthropic', label: 'Anthropic (Claude)', kind: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-opus-5-5', key: true, note: 'Paid. Key from console.anthropic.com.' },
+    { id: 'custom', label: 'Other (OpenAI-compatible)', kind: 'openai', baseUrl: '', model: '', key: true, note: 'Any server that speaks the OpenAI chat completions format.' },
+];
+
+const SIMPLE = ['text', 'textarea', 'rich_text', 'url', 'color', 'number', 'toggle', 'select', 'tags', 'image', 'date'];
+
+/** One line per field: `key (type: a|b|c)`, with item fields nested. */
+function describeField(field) {
+    let type = field.type;
+
+    if (field.type === 'select' && Array.isArray(field.options)) {
+        type = 'one of ' + field.options.map((o) => (typeof o === 'object' ? o.value : o)).join('|');
+    } else if (field.type === 'items') {
+        const inner = (field.items ?? field.fields ?? []).map((f) => `${f.key}: ${SIMPLE.includes(f.type) ? f.type : 'text'}`).join(', ');
+
+        type = `list of { ${inner} }`;
+    } else if (field.type === 'tags') {
+        type = 'list of strings';
+    } else if (field.type === 'rich_text') {
+        type = 'HTML (p, h2, h3, strong, em, a, ul, li)';
+    } else if (field.type === 'toggle') {
+        type = 'true|false';
+    }
+
+    return `${field.key}${field.required ? '*' : ''}: ${type}`;
+}
+
+/** The block catalogue in a compact form a model can follow: `type — label: field: type; …`. */
+function describeBlocks(schemas) {
+    return [...schemas]
+        .map((schema) => `- ${schema.type} — ${schema.label ?? schema.type}: ${(schema.fields ?? []).filter((f) => !f.advanced).map(describeField).join('; ')}`)
+        .join('\n');
+}
+
+const MERGE_TAG_HELP = 'Merge tags are written {{contact.first_name | default: "there"}}, {{company.name}}, {{unsubscribe_url}}. Use them for personal details; never invent real names or addresses.';
+
+/** Instructions that make any model answer with one Ommicom email document. */
+function systemPrompt(schemas) {
+    return [
+        'You write marketing and transactional emails for the Ommicom Mail editor.',
+        'Answer with ONE JSON object and nothing else: no prose, no Markdown fences.',
+        'Shape: {"subject": string (max 60 chars), "preview_text": string (max 90 chars), "slots": [{"type": block type, "data": {field: value}}]}.',
+        'Use only the block types and field names listed below. Fields marked * are required. Leave out fields you do not need.',
+        'Start with a "header" block and end with a "footer" block. 4 to 8 blocks is usually right.',
+        'Do not use remote images unless the user gives image URLs; leave image fields out instead.',
+        'Write short, clear copy in the language the user writes in.',
+        MERGE_TAG_HELP,
+        '',
+        'Blocks:',
+        describeBlocks(schemas),
+    ].join('\n');
+}
+
+/** The user turn: the request, plus the current email when the model should edit it rather than start over. */
+function userPrompt(request, current = null) {
+    return current && current.slots?.length
+        ? `Change this email as asked. Keep what is not mentioned.\n\nRequest: ${request}\n\nCurrent email:\n${JSON.stringify(current)}`
+        : `Write this email: ${request}`;
+}
+
+/** Everything in one block, for pasting into a chat app. */
+function copyPrompt(schemas, request, current = null) {
+    return `${systemPrompt(schemas)}\n\n---\n\n${userPrompt(request, current)}`;
+}
+
+/** Finds the JSON object in a model's answer, with or without Markdown fences or chatter around it. */
+function extractJson(text) {
+    const source = String(text ?? '').trim();
+    const fenced = source.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const body = fenced ? fenced[1] : source;
+    const start = body.indexOf('{');
+    const end = body.lastIndexOf('}');
+
+    if (start === -1 || end <= start) {
+        throw new Error('The answer has no JSON object in it.');
+    }
+
+    try {
+        return JSON.parse(body.slice(start, end + 1));
+    } catch {
+        throw new Error('The answer is not valid JSON. Try again, or ask for "only the JSON".');
+    }
+}
+
+/**
+ * Keeps what the editor can use: known block types, data objects, string subject and preview text.
+ * Returns the cleaned document and what was dropped, so the user can see it.
+ */
+function cleanDocument(raw, knownTypes) {
+    const doc = raw?.document && Array.isArray(raw.document.slots) ? raw.document : raw;
+
+    if (!doc || !Array.isArray(doc.slots)) {
+        throw new Error('The answer has no "slots" list.');
+    }
+
+    const known = knownTypes instanceof Set ? knownTypes : new Set(knownTypes);
+    const dropped = [];
+    const slots = [];
+
+    for (const slot of doc.slots) {
+        if (!slot || typeof slot.type !== 'string' || !known.has(slot.type)) {
+            dropped.push(slot?.type ?? '(no type)');
+            continue;
+        }
+
+        slots.push({ type: slot.type, data: slot.data && typeof slot.data === 'object' && !Array.isArray(slot.data) ? slot.data : {} });
+    }
+
+    if (slots.length === 0) {
+        throw new Error('None of the blocks in the answer exist in this editor.');
+    }
+
+    const clean = { slots };
+
+    if (typeof doc.subject === 'string') clean.subject = doc.subject.slice(0, 200);
+    if (typeof doc.preview_text === 'string') clean.preview_text = doc.preview_text.slice(0, 300);
+
+    return { document: clean, dropped };
+}
+
+/** Calls the chosen provider and returns the model's text. */
+async function generate({ provider, baseUrl, model, apiKey, signal }, system, user) {
+    const preset = AI_PROVIDERS.find((p) => p.id === provider) ?? AI_PROVIDERS.at(-1);
+    const base = (baseUrl || preset.baseUrl).replace(/\/$/, '');
+    const name = model || preset.model;
+
+    if (!base || !name) {
+        throw new Error('Set the server address and the model name.');
+    }
+    if (preset.key && !apiKey) {
+        throw new Error(`${preset.label} needs an API key.`);
+    }
+
+    if (preset.kind === 'anthropic') {
+        const response = await fetch(`${base}/messages`, {
+            method: 'POST',
+            signal,
+            headers: {
+                'content-type': 'application/json',
+                'x-api-key': apiKey,
+                'anthropic-version': '2023-06-01',
+                // Lets a page call the API with the user's own key. The key never leaves this browser except to Anthropic.
+                'anthropic-dangerous-direct-browser-access': 'true',
+                // If the model declines, the API retries on a fallback model in the same call.
+                'anthropic-beta': 'server-side-fallback-2026-07-01',
+            },
+            body: JSON.stringify({ model: name, max_tokens: 16000, fallbacks: 'default', system, messages: [{ role: 'user', content: user }] }),
+        });
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok) {
+            throw new Error(data?.error?.message ?? `Anthropic returned ${response.status}.`);
+        }
+        if (data.stop_reason === 'refusal') {
+            throw new Error('The model declined this request. Try rewording it.');
+        }
+
+        return (data.content ?? []).filter((block) => block.type === 'text').map((block) => block.text).join('');
+    }
+
+    const response = await fetch(`${base}/chat/completions`, {
+        method: 'POST',
+        signal,
+        headers: { 'Content-Type': 'application/json', ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
+        body: JSON.stringify({
+            model: name,
+            messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+            temperature: 0.7,
+            // Most OpenAI-compatible servers honour this; the parser copes when one does not.
+            response_format: { type: 'json_object' },
+        }),
+    });
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+        throw new Error(data?.error?.message ?? `${preset.label} returned ${response.status}.`);
+    }
+
+    return data?.choices?.[0]?.message?.content ?? '';
+}
+
 // ---- ommicom-mail-editor.js
 // <ommicom-mail-editor>: a drag-and-drop editor for the email slots of ommicom/mail.
 //
@@ -1289,12 +1487,14 @@ function localStore(key = 'ommicom-mail:templates', storage = globalThis.localSt
 
 
 
+
 const STYLESHEET = null;
 const RENDER_DELAY_MS = 250;
 const PREVIEW_CACHE_SIZE = 24;
 const DRAG_THRESHOLD_PX = 5;
 const SCROLL_EDGE_PX = 70;
-const TABS = ['blocks', 'templates', 'structure'];
+const TABS = ['blocks', 'templates', 'ai', 'structure'];
+const AI_SETTINGS_KEY = 'ommicom-mail:ai';
 const SUBJECT_IDEAL = 60;
 const PREVIEW_IDEAL = 90;
 const MERGE_TAGS = [
@@ -1348,6 +1548,7 @@ class OmmicomMailEditor extends HTMLElement {
     #saved = [];
     #templateQuery = '';
     #templateCategory = '';
+    #aiAbort = null;
     #templateForm = null;
     #schema = new Map();
     #groups = [];
@@ -1494,7 +1695,9 @@ class OmmicomMailEditor extends HTMLElement {
         refs.tabBlocks = h('button', { type: 'button', role: 'tab', id: 'ome-tab-blocks', class: 'ome-tab', 'aria-selected': 'true', 'aria-controls': 'ome-pane-blocks', onclick: () => this.#setTab('blocks') }, 'Blocks');
         refs.tabStructure = h('button', { type: 'button', role: 'tab', id: 'ome-tab-structure', class: 'ome-tab', 'aria-selected': 'false', 'aria-controls': 'ome-pane-structure', tabindex: '-1', onclick: () => this.#setTab('structure') }, 'Layers');
         refs.tabTemplates = h('button', { type: 'button', role: 'tab', id: 'ome-tab-templates', class: 'ome-tab', 'aria-selected': 'false', 'aria-controls': 'ome-pane-templates', tabindex: '-1', onclick: () => this.#setTab('templates') }, 'Templates');
-        refs.tabs = h('div', { class: 'ome-tabs', role: 'tablist', 'aria-label': 'Left panel', onkeydown: (event) => this.#tabKey(event) }, refs.tabBlocks, refs.tabTemplates, refs.tabStructure);
+        refs.tabAi = h('button', { type: 'button', role: 'tab', id: 'ome-tab-ai', class: 'ome-tab', 'aria-selected': 'false', 'aria-controls': 'ome-pane-ai', tabindex: '-1', onclick: () => this.#setTab('ai') }, 'AI');
+        refs.tabs = h('div', { class: 'ome-tabs', role: 'tablist', 'aria-label': 'Left panel', onkeydown: (event) => this.#tabKey(event) }, refs.tabBlocks, refs.tabTemplates, refs.tabAi, refs.tabStructure);
+        refs.aiPane = h('div', { class: 'ome-pane ome-ai', id: 'ome-pane-ai', role: 'tabpanel', 'aria-labelledby': 'ome-tab-ai', hidden: true });
         refs.templates = h('div', { class: 'ome-templates' });
         refs.templateSearch = h('input', { type: 'search', class: 'ome-input ome-search', placeholder: 'Search templates', 'aria-label': 'Search templates', autocomplete: 'off', oninput: (event) => { this.#templateQuery = event.target.value; this.#renderTemplates(); } });
         refs.templateImport = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: (event) => this.#importTemplate(event.target) });
@@ -1526,7 +1729,7 @@ class OmmicomMailEditor extends HTMLElement {
             h(
                 'div',
                 { class: 'ome-body' },
-                h('aside', { class: 'ome-left', 'aria-label': 'Blocks, templates and layers' }, refs.tabs, refs.blocksPane, refs.templatesPane, refs.structurePane),
+                h('aside', { class: 'ome-left', 'aria-label': 'Blocks, templates and layers' }, refs.tabs, refs.blocksPane, refs.templatesPane, refs.aiPane, refs.structurePane),
                 h('main', { class: 'ome-canvas' }, refs.error, refs.empty, refs.stage),
                 h('aside', { class: 'ome-right', 'aria-label': 'Block settings' }, refs.panel),
             ),
@@ -2027,8 +2230,12 @@ class OmmicomMailEditor extends HTMLElement {
     }
 
     #setTab(tab, { focus = false } = {}) {
-        const { tabBlocks, tabTemplates, tabStructure, blocksPane, templatesPane, structurePane } = this.#refs;
-        const tabs = { blocks: [tabBlocks, blocksPane], templates: [tabTemplates, templatesPane], structure: [tabStructure, structurePane] };
+        const { tabBlocks, tabTemplates, tabAi, tabStructure, blocksPane, templatesPane, aiPane, structurePane } = this.#refs;
+        const tabs = { blocks: [tabBlocks, blocksPane], templates: [tabTemplates, templatesPane], ai: [tabAi, aiPane], structure: [tabStructure, structurePane] };
+
+        if (tab === 'ai' && !aiPane.firstChild) {
+            this.#renderAi();
+        }
 
         this.#tab = tab;
 
@@ -2324,6 +2531,118 @@ class OmmicomMailEditor extends HTMLElement {
 
             return `Imported "${attributes.name}".`;
         });
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // AI: write or change the email from a request, with any chat app (free) or a connected model.
+
+    #aiSettings() {
+        try {
+            return { provider: 'ollama', ...JSON.parse(localStorage.getItem(AI_SETTINGS_KEY) ?? '{}') };
+        } catch {
+            return { provider: 'ollama' };
+        }
+    }
+
+    #saveAiSettings(settings) {
+        const { apiKey, remember, ...rest } = settings;
+
+        try {
+            localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(remember ? { ...rest, apiKey, remember } : rest));
+        } catch {
+            // Private mode: settings last for this page only.
+        }
+    }
+
+    #renderAi() {
+        const pane = this.#refs.aiPane;
+        const settings = this.#aiSettings();
+        const schemas = () => [...this.#schema.values()];
+        const status = h('p', { class: 'ome-help ome-ai-status', role: 'status' });
+        const say = (text, tone = '') => { status.textContent = text; status.dataset.tone = tone; };
+
+        const request = h('textarea', { class: 'ome-input ome-ai-request', rows: '4', 'aria-label': 'What should the email say?', placeholder: 'e.g. Black Friday sale for a coffee shop: 30% off beans, ends Sunday, friendly tone' });
+        const editCurrent = h('input', { type: 'checkbox', checked: this.#slots.length > 0 });
+        const current = () => (editCurrent.checked ? this.value : null);
+        const applyText = (text) => {
+            const { document, dropped } = cleanDocument(extractJson(text), new Set(this.#schema.keys()));
+
+            this.#applyTemplate({ name: 'AI', document });
+            say(`Applied ${document.slots.length} blocks${dropped.length ? `; skipped unknown: ${dropped.join(', ')}` : ''}. Undo brings the previous email back.`, 'ok');
+        };
+
+        // 1. Free: copy the prompt into any chat app and paste the answer back.
+        const answer = h('textarea', { class: 'ome-input', rows: '3', 'aria-label': 'Paste the AI answer', placeholder: 'Paste the JSON the AI answered here' });
+        const copyButton = h('button', {
+            type: 'button',
+            class: 'ome-template-btn',
+            onclick: async () => {
+                if (!request.value.trim()) { say('Describe the email first.', 'error'); request.focus(); return; }
+                const text = copyPrompt(schemas(), request.value.trim(), current());
+                try { await navigator.clipboard.writeText(text); say('Prompt copied. Paste it into ChatGPT, Claude, Gemini or any chat, then paste the answer below.', 'ok'); } catch { answer.value = text; say('Copy was blocked: the prompt is in the box below. Copy it from there.', 'error'); }
+            },
+        }, 'Copy prompt');
+        const applyButton = h('button', { type: 'button', class: 'ome-template-btn', onclick: () => { try { applyText(answer.value); answer.value = ''; } catch (error) { say(error.message, 'error'); } } }, 'Apply answer');
+
+        // 2. Connected: a local model or the user's own key.
+        const provider = h('select', { class: 'ome-input', 'aria-label': 'AI provider' }, AI_PROVIDERS.map((p) => h('option', { value: p.id, selected: p.id === settings.provider }, p.label)));
+        const model = h('input', { class: 'ome-input', 'aria-label': 'Model', placeholder: 'Model' });
+        const baseUrl = h('input', { class: 'ome-input', 'aria-label': 'Server address', placeholder: 'Server address' });
+        const apiKey = h('input', { class: 'ome-input', type: 'password', autocomplete: 'off', 'aria-label': 'API key', placeholder: 'API key', value: settings.apiKey ?? '' });
+        const remember = h('input', { type: 'checkbox', checked: Boolean(settings.remember) });
+        const note = h('p', { class: 'ome-help' });
+        const syncPreset = (keepValues) => {
+            const preset = AI_PROVIDERS.find((p) => p.id === provider.value) ?? AI_PROVIDERS[0];
+            model.value = keepValues && settings.provider === preset.id && settings.model ? settings.model : preset.model;
+            baseUrl.value = keepValues && settings.provider === preset.id && settings.baseUrl ? settings.baseUrl : preset.baseUrl;
+            apiKey.closest('label').hidden = !preset.key;
+            note.textContent = preset.note;
+        };
+        const generateButton = h('button', {
+            type: 'button',
+            class: 'ome-template-act is-primary ome-ai-go',
+            onclick: async () => {
+                if (!request.value.trim()) { say('Describe the email first.', 'error'); request.focus(); return; }
+                const choice = { provider: provider.value, model: model.value.trim(), baseUrl: baseUrl.value.trim(), apiKey: apiKey.value.trim(), remember: remember.checked };
+                this.#saveAiSettings(choice);
+                this.#aiAbort?.abort();
+                this.#aiAbort = new AbortController();
+                generateButton.disabled = true;
+                say('Writing…');
+                try {
+                    applyText(await generate({ ...choice, signal: this.#aiAbort.signal }, systemPrompt(schemas()), userPrompt(request.value.trim(), current())));
+                } catch (error) {
+                    if (error?.name !== 'AbortError') {
+                        say(error instanceof TypeError ? `Could not reach ${baseUrl.value || 'the AI server'}. Is it running, and does it allow this page (CORS)?` : error.message, 'error');
+                    }
+                } finally {
+                    generateButton.disabled = false;
+                }
+            },
+        }, 'Write with AI');
+
+        provider.addEventListener('change', () => syncPreset(false));
+
+        pane.append(
+            h('p', { class: 'ome-help ome-pane-intro' }, 'Describe the email. The AI builds it from the same blocks as the editor; Undo always brings yours back.'),
+            request,
+            h('label', { class: 'ome-ai-check' }, editCurrent, ' Change the current email instead of starting over'),
+            h('section', { class: 'ome-ai-box' },
+                h('h3', { class: 'ome-group-heading' }, 'Free · any chat app'),
+                h('div', { class: 'ome-template-actions' }, copyButton),
+                answer,
+                h('div', { class: 'ome-template-actions' }, applyButton)),
+            h('section', { class: 'ome-ai-box' },
+                h('h3', { class: 'ome-group-heading' }, 'Connect an AI'),
+                h('label', { class: 'ome-ai-field' }, 'Provider', provider),
+                note,
+                h('label', { class: 'ome-ai-field' }, 'Model', model),
+                h('label', { class: 'ome-ai-field' }, 'Server', baseUrl),
+                h('label', { class: 'ome-ai-field' }, 'API key', apiKey, h('span', { class: 'ome-ai-check' }, remember, ' Remember on this device')),
+                generateButton),
+            status,
+        );
+        syncPreset(true);
     }
 
     #applyTemplate(template) {

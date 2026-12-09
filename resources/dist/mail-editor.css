@@ -1157,3 +1157,53 @@ ommicom-mail-editor.is-dragging .ome {
     border-color: var(--ome-accent);
     color: #fff;
 }
+
+/* AI */
+
+.ome-ai .ome-ai-request {
+    resize: vertical;
+    width: 100%;
+}
+
+.ome-ai textarea.ome-input {
+    font: inherit;
+    font-size: 12px;
+    width: 100%;
+}
+
+.ome-ai-box {
+    border-top: 1px dashed var(--ome-line);
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 4px;
+}
+
+.ome-ai-field {
+    color: var(--ome-muted);
+    display: grid;
+    font-size: 11px;
+    gap: 3px;
+}
+
+.ome-ai-check {
+    align-items: center;
+    color: var(--ome-muted);
+    display: flex;
+    font-size: 11px;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.ome-ai-go {
+    padding: 8px;
+    width: 100%;
+}
+
+.ome-ai-go:disabled {
+    cursor: progress;
+    opacity: 0.6;
+}
+
+.ome-ai-status[data-tone='error'] { color: #b42318; }
+.ome-ai-status[data-tone='ok'] { color: var(--ome-accent); }
