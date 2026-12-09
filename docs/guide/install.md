@@ -23,7 +23,7 @@ You need PHP 8.3+, Composer and Node.js 18+.
 Install PHP and Composer with [Homebrew](https://brew.sh) (`brew install php composer node`) or [Laravel Herd](https://herd.laravel.com).
 
 ```bash
-git clone https://github.com/ommicom/mail.git ommicom-mail && cd ommicom-mail
+git clone https://github.com/scoppy9201/mail.git ommicom-mail && cd ommicom-mail
 composer install
 npm --prefix apps/web install
 php apps/api/artisan serve &
@@ -33,7 +33,7 @@ npm --prefix apps/web run dev
 Use [Laragon](https://laragon.org) or [Laravel Herd](https://herd.laravel.com), which include PHP and Composer. Run this in PowerShell.
 
 ```powershell
-git clone https://github.com/ommicom/mail.git ommicom-mail; cd ommicom-mail
+git clone https://github.com/scoppy9201/mail.git ommicom-mail; cd ommicom-mail
 composer install
 npm --prefix apps/web install
 Start-Process php "apps/api/artisan serve"
@@ -43,7 +43,7 @@ npm --prefix apps/web run dev
 Install PHP with the `mbstring`, `dom`, `xml` and `curl` extensions, then Composer and Node.js. On Debian or Ubuntu: `sudo apt install php-cli php-mbstring php-xml php-curl composer nodejs npm`.
 
 ```bash
-git clone https://github.com/ommicom/mail.git ommicom-mail && cd ommicom-mail
+git clone https://github.com/scoppy9201/mail.git ommicom-mail && cd ommicom-mail
 composer install
 npm --prefix apps/web install
 php apps/api/artisan serve &

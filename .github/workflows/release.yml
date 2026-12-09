@@ -45,13 +45,14 @@ jobs:
         run: |
           cd build/ommicom-mail
           PORT=8123 ./bin/ommicom &
+          server=$!
           sleep 3
           curl -fsS http://127.0.0.1:8123/api/v1/health
           curl -fsS http://127.0.0.1:8123/ -o /dev/null
           curl -fsS -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' \
             -d '{"slots":[{"type":"body_text","data":{"content":"<p>Hi</p>"}}]}' \
             http://127.0.0.1:8123/api/v1/renders -o /dev/null
-          kill %1
+          kill "$server"
           rm -f apps/api/.env
 
       - name: Archive
@@ -62,10 +63,23 @@ jobs:
           sha256sum ommicom-mail.zip ommicom-mail.tar.gz > SHA256SUMS
           ls -lh
 
+      - name: Release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on && /^\[[^]]+\]: / { next }
+            on { print }
+          ' CHANGELOG.md > build/NOTES.md
+          printf '\n---\n\n**Download:** `ommicom-mail.zip` (macOS, Windows) or `ommicom-mail.tar.gz` (Linux), then run `bin/ommicom`. Needs PHP 8.3+.\n' >> build/NOTES.md
+          test -s build/NOTES.md && cat build/NOTES.md
+
       - uses: softprops/action-gh-release@v2
         with:
+          name: Ommicom Mail ${{ github.ref_name }}
+          body_path: build/NOTES.md
           files: |
             build/ommicom-mail.zip
             build/ommicom-mail.tar.gz
             build/SHA256SUMS
-          generate_release_notes: true

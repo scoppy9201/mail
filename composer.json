@@ -12,15 +12,15 @@
         "amp-email",
         "filament"
     ],
-    "homepage": "https://github.com/ommicom/mail",
+    "homepage": "https://github.com/scoppy9201/mail",
     "support": {
-        "issues": "https://github.com/ommicom/mail/issues",
-        "source": "https://github.com/ommicom/mail"
+        "issues": "https://github.com/scoppy9201/mail/issues",
+        "source": "https://github.com/scoppy9201/mail"
     },
     "authors": [
         {
             "name": "Ommicom",
-            "homepage": "https://github.com/ommicom/mail"
+            "homepage": "https://github.com/scoppy9201/mail"
         }
     ],
     "require": {

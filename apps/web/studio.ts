@@ -11,7 +11,8 @@ interface Audit {
     checks: { id: string; title: string; status: string; message: string; recommendation: string | null }[];
 }
 
-export const source = 'https://github.com/ommicom/mail';
+export const repo = 'scoppy9201/mail';
+export const source = `https://github.com/${repo}`;
 
 // Sample document from the upstream MIT-licensed Workbench demo.
 // Ommicom brand theme, shared by the demo and the workspace starter.

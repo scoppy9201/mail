@@ -72,5 +72,5 @@ Requires PHP 8.3+ and Laravel 12 or 13.
 - Feed blocks fetch only public addresses. They do not follow redirects, they time out, and they ignore responses over 1 MB.
 - The editor preview runs in a sandboxed iframe and is never sent as an email.
 
-[Unreleased]: https://github.com/ommicom/mail/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/ommicom/mail/releases/tag/v1.0.0
+[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/scoppy9201/mail/releases/tag/v1.0.0

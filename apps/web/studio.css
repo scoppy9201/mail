@@ -164,6 +164,9 @@ button:focus-visible { outline: 3px solid rgb(137 197 90 / .5); outline-offset: 
 .site-nav > a:not(.site-btn):hover,
 .site-nav > a[aria-current='page'] { color: var(--ink); }
 .site-nav > a[aria-current='page'] { text-decoration: underline; text-decoration-color: var(--brand); text-underline-offset: 8px; text-decoration-thickness: 2px; }
+.site-nav-stars { display: inline-flex; align-items: center; gap: 4px; margin-left: 2px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.site-nav-github:hover .site-nav-stars { color: var(--ink); }
+@media (max-width: 1100px) { .site-nav-github > span:first-of-type { display: none; } }
 .site-nav-cta { min-height: 38px; font-size: 14px; }
 .site-theme {
     display: grid;

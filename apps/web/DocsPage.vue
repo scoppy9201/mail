@@ -184,7 +184,7 @@ onBeforeUnmount(() => {
                                     <span class="ico">M↓</span>
                                     <span><strong>View as Markdown ↗</strong><small>Open this page as plain text</small></span>
                                 </button>
-                                <a role="menuitem" :href="`https://github.com/ommicom/mail/blob/main/docs/guide/${page.slug}.md`" target="_blank" rel="noopener">
+                                <a role="menuitem" :href="`https://github.com/scoppy9201/mail/blob/main/docs/guide/${page.slug}.md`" target="_blank" rel="noopener">
                                     <span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></span>
                                     <span><strong>Edit on GitHub ↗</strong><small>Suggest a change to this page</small></span>
                                 </a>
