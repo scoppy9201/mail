@@ -38,7 +38,7 @@ function toggleTheme() {
         <div class="site-container site-header-inner">
             <a class="site-brand" href="/" aria-label="Ommicom home">
                 <img :src="logo" alt="Ommicom" class="site-logo">
-                <span class="site-brand-tag">Mail</span>
+                <span class="site-brand-tag" aria-hidden="true"></span><span class="site-brand-product">Mail</span>
             </a>
             <nav class="site-nav" aria-label="Main navigation">
                 <a href="/docs" :aria-current="page === 'docs' ? 'page' : undefined">Docs</a>

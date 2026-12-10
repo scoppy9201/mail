@@ -160,13 +160,15 @@ button:focus-visible { outline: 3px solid rgb(137 197 90 / .5); outline-offset: 
 .site-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .site-logo { display: block; height: 28px; width: auto; }
 :root[data-theme='dark'] .site-logo { filter: invert(1) hue-rotate(180deg) saturate(1.4); }
-.site-brand-tag {
-    padding: 2px 8px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    color: var(--muted);
-    font: 500 12px/1.4 var(--mono);
+.site-brand { gap: 12px; }
+.site-brand-tag { width: 1px; height: 22px; background: var(--line-strong, #cfd5c9); }
+.site-brand-product {
+    color: #5c9e2e;
+    font: 600 17px/1 var(--mono);
+    letter-spacing: -0.02em;
+    transform: translateY(1px);
 }
+:root[data-theme='dark'] .site-brand-product { color: #8dcc5a; }
 
 .site-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px clamp(14px, 2.4vw, 34px); }
 .site-nav > a:not(.site-btn) {

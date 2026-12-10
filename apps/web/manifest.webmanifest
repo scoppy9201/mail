@@ -7,5 +7,5 @@
     "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#13210d",
-    "icons": [{ "src": "/assets/ommicom-logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
+    "icons": [{ "src": "/assets/ommicom-mark.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }]
 }

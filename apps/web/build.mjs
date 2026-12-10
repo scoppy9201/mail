@@ -45,6 +45,7 @@ await build({
 await Promise.all([
     copyFile('index.html', 'dist/index.html'),
     copyFile('ommicom-logo.png', 'dist/assets/ommicom-logo.png'),
+    copyFile('ommicom-mark.png', 'dist/assets/ommicom-mark.png'),
     copyFile('../../docs/editor.png', 'dist/assets/editor.png'),
     copyFile('../../resources/js/editor/editor.css', 'dist/assets/editor.css'),
 ]);
