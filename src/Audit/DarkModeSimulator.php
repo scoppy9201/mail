@@ -63,14 +63,13 @@ class DarkModeSimulator
         // 3. Perform synthetic color inversion
         $darkHtml = $html;
 
-        foreach (self::$colorMap as $light => $dark) {
-            $darkHtml = str_ireplace("background-color: {$light}", "background-color: {$dark}", $darkHtml);
-            $darkHtml = str_ireplace("background-color:{$light}", "background-color:{$dark}", $darkHtml);
-            $darkHtml = str_ireplace("background: {$light}", "background: {$dark}", $darkHtml);
-            $darkHtml = str_ireplace("color: {$light}", "color: {$dark}", $darkHtml);
-            $darkHtml = str_ireplace("color:{$light}", "color:{$dark}", $darkHtml);
-            $darkHtml = str_ireplace("border-color: {$light}", "border-color: {$dark}", $darkHtml);
-        }
+        // One pass over every colour declaration, so a swapped colour is never swapped back, and `#fff` never matches
+        // the start of `#fff7ed`.
+        $darkHtml = (string) preg_replace_callback(
+            '/\b((?:background-color|background|border-color|color)\s*:\s*)(#[0-9a-f]{3,8}|white|black)(?![0-9a-z])/i',
+            fn (array $m): string => $m[1].(self::$colorMap[strtolower($m[2])] ?? $m[2]),
+            $darkHtml,
+        );
 
         // Inject simulated dark background class into body
         if (str_contains($darkHtml, '<body')) {

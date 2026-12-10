@@ -8,6 +8,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Ommicom\Api\Brand\BrandStore;
 use Ommicom\Api\Http\Middleware\CompressResponse;
 use Ommicom\Api\Http\Middleware\LimitRequestSize;
 use Ommicom\MailBuilder\MailBuilderServiceProvider;
@@ -26,6 +27,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Cheapest checks first: refuse oversized bodies, then requests over the per-IP rate, then do the work.
         $middleware->api(prepend: [LimitRequestSize::class, 'throttle:ommicom'], append: [CompressResponse::class]);
+    })
+    ->registered(function (Application $app): void {
+        // The saved brand kit applies to every preview, render and audit that does not bring its own.
+        $app->singleton(BrandStore::class);
+        $app->bind('ommicom.brand', fn (Application $app) => $app->make(BrandStore::class)->get());
     })
     ->booted(function (): void {
         // OMMICOM_RATE_LIMIT requests per minute per IP (default 300; 0 = off). Counted in the file cache, so no database.

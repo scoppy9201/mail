@@ -52,6 +52,12 @@ class EmailSlotCompiler
         $context = $options['context'] ?? null;
         $inlineCss = (bool) ($options['inline_css'] ?? true);
         $interpolate = (bool) ($options['interpolate'] ?? false);
+        /** @var array<string, mixed> $defaults Values every recipient has, such as the brand's `company.*`. */
+        $defaults = is_array($options['defaults'] ?? null) ? $options['defaults'] : [];
+
+        if ($context !== null && $defaults !== []) {
+            $context = array_replace_recursive($defaults, $context);
+        }
 
         $editorMarkers = (bool) ($options['editor_markers'] ?? false);
 
@@ -91,6 +97,8 @@ class EmailSlotCompiler
 
         if ($interpolate && $context !== null && $this->interpolator !== null) {
             $rawHtml = $this->interpolator->interpolate($rawHtml, self::unbrace($context), escape: true);
+        } elseif ($defaults !== [] && $this->interpolator !== null) {
+            $rawHtml = $this->fillDefaults($rawHtml, $defaults);
         }
 
         if (! empty($theme['font_family']) && is_string($theme['font_family']) && str_contains($rawHtml, '</head>')) {
@@ -181,6 +189,25 @@ class EmailSlotCompiler
         }
 
         return is_string($value) ? str_replace('{', "{\u{200B}", $value) : $value;
+    }
+
+    /**
+     * Fill in only the tags whose first part is a key of `$defaults` (`company.name` for a `company` default). Other tags
+     * and conditionals stay as written, so a template preview without a recipient still shows them.
+     *
+     * @param  array<string, mixed>  $defaults
+     */
+    protected function fillDefaults(string $html, array $defaults): string
+    {
+        $values = self::unbrace($defaults);
+
+        return (string) preg_replace_callback(
+            '/\{\{\s*([a-zA-Z0-9_]+)(?:\.[a-zA-Z0-9_]+)*\s*(?:\|[^}]*)?\}\}/',
+            fn (array $match): string => array_key_exists($match[1], $defaults)
+                ? $this->interpolator->interpolate($match[0], $values, escape: true)
+                : $match[0],
+            $html,
+        );
     }
 
     protected function maxRepeatItems(): int

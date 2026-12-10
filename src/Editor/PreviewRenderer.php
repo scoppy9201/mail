@@ -7,6 +7,7 @@ namespace Ommicom\MailBuilder\Editor;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Ommicom\MailBuilder\Brand\BrandKit;
 use Ommicom\MailBuilder\Compilers\EmailSlotCompiler;
 use Ommicom\MailBuilder\Data\EmailDocument;
 use Ommicom\MailBuilder\Enums\SlotType;
@@ -28,7 +29,7 @@ final class PreviewRenderer
     public function __construct(private readonly EmailSlotCompiler $compiler) {}
 
     /**
-     * @param  array<string, mixed>  $payload  `{slots: [{type, data, visibility?, repeat?}], subject?, preview_text?, theme?, context?}`.
+     * @param  array<string, mixed>  $payload  `{slots: [{type, data, visibility?, repeat?}], subject?, preview_text?, theme?, context?, brand?}`.
      *                                         With `context`, the email is rendered for that recipient: tags filled in,
      *                                         visibility rules applied and repeats expanded.
      *
@@ -50,18 +51,24 @@ final class PreviewRenderer
             'preview_text' => ['nullable', 'string', 'max:255'],
             'theme' => ['nullable', 'array'],
             'context' => ['nullable', 'array'],
+            'brand' => ['nullable', 'array'],
         ])->validate();
+
+        // The brand the request brings (the editor sends the one being edited), or the one saved for this app.
+        $brand = isset($data['brand']) ? BrandKit::fromArray($data['brand']) : BrandKit::current();
+        unset($data['brand']);
 
         /** @var array<string, mixed>|null $context */
         $context = isset($data['context']) && is_array($data['context']) ? $data['context'] : null;
         unset($data['context']);
 
-        $document = EmailDocument::fromArray($data);
+        $document = $brand->applyTo(EmailDocument::fromArray($data));
 
         try {
             return $this->compiler->compileDocument($document, [
                 'editor_markers' => $editorMarkers,
                 'fetch_feeds' => false,
+                'defaults' => $brand->values(),
                 ...($context !== null ? ['context' => $context, 'interpolate' => true] : []),
             ]);
         } catch (RawHtmlTooLargeException $exception) {

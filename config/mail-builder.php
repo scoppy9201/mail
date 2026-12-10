@@ -30,6 +30,19 @@ return [
     // The most copies a repeating block renders, e.g. the items of a cart.
     'max_repeat_items' => 50,
 
+    /*
+    | Brand kit: applied to every email the editor previews and the API renders. Its theme sits under each email's own,
+    | its logo and company details fill empty header and footer fields, and templates read them as {{company.name}},
+    | {{company.address}}, {{company.website}} and {{brand.logo_url}}. Bind 'ommicom.brand' to load it from elsewhere.
+    |
+    | 'brand' => [
+    |     'theme' => ['primary_color' => '#4f8a2a', 'font_family' => 'Inter'],
+    |     'company' => ['name' => 'Fieldwork', 'address' => '12 Main St', 'website' => 'https://example.com'],
+    |     'logo_url' => 'https://example.com/logo.png',
+    | ],
+    */
+    'brand' => null,
+
     'url_schemes' => ['http', 'https', 'mailto', 'tel', 'sms', 'webcal', 'webcals', 'whatsapp', 'skype', 'geo', 'itms', 'itms-apps'],
 
     /*

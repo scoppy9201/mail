@@ -75,7 +75,10 @@ class EmailPreFlightAuditor
             $checks[] = $this->checkBimiAndAuthentication($options);
         }
 
-        // 10. Merge tags left without a value for the previewed recipient
+        // 10. Dark mode: logos that can vanish, and text whose colour the client will not adapt
+        $checks[] = $this->checkDarkMode($html);
+
+        // 11. Merge tags left without a value for the previewed recipient
         if (isset($options['context']) && is_array($options['context'])) {
             $checks[] = $this->checkMergeTagValues($html);
         }
@@ -98,6 +101,32 @@ class EmailPreFlightAuditor
             status: $status,
             htmlSizeBytes: $htmlBytes,
             checks: $checks
+        );
+    }
+
+    /**
+     * Apple Mail, Outlook and Gmail's apps recolour emails in dark mode. Transparent PNG or SVG logos can disappear
+     * against the dark background, and a missing color-scheme declaration leaves the result to each client.
+     */
+    protected function checkDarkMode(string $html): PreFlightCheck
+    {
+        $warnings = DarkModeSimulator::simulate($html)['warnings'];
+
+        if ($warnings !== []) {
+            return new PreFlightCheck(
+                id: 'dark_mode',
+                title: 'Dark Mode',
+                status: 'warning',
+                message: implode(' ', $warnings),
+                recommendation: 'Preview the email in dark mode. Give transparent logos a light outline or a solid background, or use a version made for dark backgrounds.'
+            );
+        }
+
+        return new PreFlightCheck(
+            id: 'dark_mode',
+            title: 'Dark Mode',
+            status: 'pass',
+            message: 'The email declares light and dark colour schemes, and no logo is at risk of disappearing.'
         );
     }
 

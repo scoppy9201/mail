@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Ommicom\Api\Http\Controllers\V1\AuditController;
+use Ommicom\Api\Http\Controllers\V1\BrandController;
 use Ommicom\Api\Http\Controllers\V1\HealthController;
 use Ommicom\Api\Http\Controllers\V1\PreviewController;
 use Ommicom\Api\Http\Controllers\V1\RenderController;
@@ -27,6 +28,9 @@ use Ommicom\Api\Http\Middleware\RequireApiKey;
 |   PATCH  /api/v1/templates/{id}             rename, recategorise or replace the document
 |   POST   /api/v1/templates/{id}/duplicates  copy a template
 |   DELETE /api/v1/templates/{id}             delete a template
+|
+|   GET    /api/v1/brand                      the brand kit
+|   PUT    /api/v1/brand                      save the brand kit
 */
 
 Route::prefix('v1')->name('v1.')->group(function (): void {
@@ -49,5 +53,8 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
         Route::patch('templates/{template}', [TemplateController::class, 'update'])->name('templates.update');
         Route::post('templates/{template}/duplicates', [TemplateController::class, 'duplicate'])->name('templates.duplicate');
         Route::delete('templates/{template}', [TemplateController::class, 'destroy'])->name('templates.destroy');
+
+        Route::get('brand', [BrandController::class, 'show'])->name('brand.show');
+        Route::put('brand', [BrandController::class, 'update'])->name('brand.update');
     });
 });

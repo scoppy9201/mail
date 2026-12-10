@@ -6,6 +6,7 @@ namespace Ommicom\Api\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Ommicom\Api\Brand\BrandStore;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -25,7 +26,9 @@ final class CacheResponse
             return $next($request);
         }
 
-        $key = hash('xxh128', $request->method().' '.$request->path().'?'.$request->getQueryString().' '.$request->header('Authorization').' '.$request->getContent());
+        // The brand version is part of the key: saving the brand kit changes every render that uses it.
+        $brand = app(BrandStore::class)->version();
+        $key = hash('xxh128', $request->method().' '.$request->path().'?'.$request->getQueryString().' '.$request->header('Authorization').' '.$brand.' '.$request->getContent());
         $directory = storage_path('framework/cache/responses');
         $file = $directory.'/'.$key.'.json';
         $etag = '"'.$key.'"';
