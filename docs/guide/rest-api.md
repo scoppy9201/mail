@@ -56,7 +56,7 @@ A missing or wrong key returns `401 {"message": "Missing or wrong API key."}`. L
 
 Field names match the PHP package. `GET /api/v1/slots` lists every block and field the server supports.
 
-Theme keys ending in `_color` must be a hex, `rgb()/hsl()` or named colour; anything else falls back to the default. URLs must use an allowed scheme (`http`, `https`, `mailto`, `tel`, …) or are replaced with `#`. Merge tags such as `{{contact.first_name}}` are kept as written.
+Theme keys ending in `_color` must be a hex, `rgb()/hsl()` or named colour; anything else falls back to the default. URLs must use an allowed scheme (`http`, `https`, `mailto`, `tel`, …) or are replaced with `#`. Merge tags such as `{{contact.first_name}}` are kept as written unless the request has a `context`. A slot may carry `"visibility": {"field", "operator", "value"}` and `"repeat": {"each", "as"}`.
 
 ## Endpoints
 
@@ -70,17 +70,17 @@ The block schema, the same as `SlotSchemaRegistry::toArray()`.
 
 ### `POST /api/v1/previews`
 
-Body: the document. Returns `200 {"html": "…"}`, with each block wrapped in a `data-ommicom-slot` marker. Only the editor's sandboxed iframe should use it. Never send this HTML.
+Body: the document, and an optional `"context"` to preview as a recipient. Returns `200 {"html": "…"}`, with each block wrapped in a `data-ommicom-slot` marker. Only the editor's sandboxed iframe should use it. Never send this HTML.
 
 ### `POST /api/v1/renders`
 
-Body: the document, plus an optional `"options": {"text": true}`.
+Body: the document, plus an optional `"options": {"text": true}`. Add `"context"`, one recipient's data, to render the email for that recipient: merge tags filled in (values escaped), blocks with a `visibility` rule left out when it does not match, and blocks with a `repeat` rule rendered once per item. See [Personalization](/docs/personalization).
 
 `200 {"html": "<!DOCTYPE html>…", "text": "plain-text fallback or null"}`
 
 ### `POST /api/v1/audits`
 
-Body: the document. Returns the pre-send report from `EmailPreFlightAuditor`: score, status and one entry per check (accessibility, size and Gmail clipping, links, dark mode, client support…).
+Body: the document. Returns the pre-send report from `EmailPreFlightAuditor`: score, status and one entry per check (accessibility, size and Gmail clipping, links, dark mode, client support…). With a `"context"`, it also checks for merge tags that have no value for that recipient (`merge_tag_values`).
 
 ## Templates
 

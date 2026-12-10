@@ -27,24 +27,20 @@ Follow progress in the [issues](https://github.com/scoppy9201/mail/issues). Sugg
 | Starting from a blank page | 36 ready-made templates in 16 categories, with filters |
 | "I can't design, and I can't pay for AI" | AI tab: free through any chat app, offline with a local model, or your own key; a skill and JSON Schema for any AI |
 
-### Since 1.2 (on `main`)
+### 1.3 — "Every email I send is a little different for each person"
 
-- Pre-send results open in a dialog with a score ring, grouped checks and counts.
-- The editor uses one font everywhere, with its own checkboxes, switches and selects; tabs stay on one line.
-- Favicon from the Ommicom mark.
+| Problem | Answer |
+| --- | --- |
+| Typing tags by hand, and typos in them | Type `{{` in any field and pick from your contacts' fields |
+| "Hi {{contact.first_name}}" reaching a customer | Preview as a contact; missing values listed, and checked by the pre-send audit; `\| "fallback"` shorthand |
+| One email for free and paying customers | Show a block only to contacts that match a rule |
+| Cart and order emails | Repeat a block for each item of a list |
+
+Also on `main` since 1.2: the pre-send results dialog, one font across the editor with its own checkboxes and selects, and the new favicon.
 
 ## Next
 
 Each version lists the problem, what ships, and how we know it is done.
-
-### 1.3 — "Every email I send is a little different for each person"
-
-- Merge-tag picker in every text field (`{{` opens it), with sample contacts.
-- Preview as a chosen contact; warn about tags that have no value.
-- Conditional blocks (`show if contact.plan == "pro"`) and repeat blocks over lists such as cart items.
-- Fallbacks: `{{ first_name | "there" }}`.
-
-**Done when:** one template sends a correct cart email to three sample contacts with different data, and the audit flags a missing value.
 
 ### 1.4 — "Our brand keeps drifting"
 

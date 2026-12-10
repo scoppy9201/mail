@@ -6,6 +6,31 @@ All notable changes to `ommicom/mail` are recorded here. The format follows [Kee
 
 Nothing yet.
 
+## [1.3.0] - 2026-12-10
+
+Personalization: one template, a different email for each person, checked before it goes out.
+
+### Added
+
+- **Merge-tag picker**: type `{{` in any text field of the editor to pick a tag, with arrow keys, Enter and Escape. It offers the fields of your sample contacts, and the item fields inside a repeating block.
+- **Preview as a contact**: a toolbar menu renders the email with one contact's data. Three sample contacts are built in; set your own with `editor.contacts`. `editor.previewContext` and the `preview-as` event tell the host which one is shown.
+- **Missing values**: while previewing as a contact, a note lists the tags that contact has no value for. Hidden blocks and links the sender fills in are not counted.
+- **Show a block to some contacts**: *Personalize* in a block's panel sets a visibility rule. New operators: `in`, `greater_than`, `less_than`; `contains` also matches an item of a list.
+- **Repeat a block for each item** of a list (`"repeat": {"each": "cart.items", "as": "item"}`), with `loop.number`, `loop.first`, `loop.last` and `loop.count`. Values from the list are escaped and cannot add merge tags. At most `mail-builder.max_repeat_items` (50) copies.
+- **Fallback shorthand**: `{{ contact.first_name | "there" }}`. Encoded quotes (`&quot;`) in a subject or rich text work too.
+- `context` on `POST /api/v1/previews`, `/renders` and `/audits`: render or audit the email for one recipient. The audit adds a *Merge Tag Values* check. The Node, PHP and .NET SDKs take it as an option.
+- The *Layers* list shows each block's rules. The AI tab and the `ommicom-email` skill know about visibility and repeat; the skill's JSON Schema describes them.
+- Template **Cart reminder (personalized)**, for 37 in all. Docs: *Personalization*.
+
+### Changed
+
+- The pre-send check on the site runs for the contact being previewed.
+- Context values are rendered so that `{{` and `{%` in them can never be read as tags by a later pass.
+
+### Removed
+
+- The 1.1.1 entry: it was a re-release of 1.1.0 with no changes of its own.
+
 ## [1.2.0] - 2026-12-09
 
 Light, offline and embeddable: about 10× more requests per second on half the memory, downloads that need nothing installed, an editor you can put in any app, and 25 more templates.
@@ -35,10 +60,6 @@ Light, offline and embeddable: about 10× more requests per second on half the m
 
 - The header block's brand name now follows the block's text colour, so it is readable on dark backgrounds.
 - The "We miss you" template used a button style that does not exist.
-
-## [1.1.1] - 2026-12-09
-
-A re-release of 1.1.0 with the same code. Use either version.
 
 ## [1.1.0] - 2026-12-09
 
@@ -139,9 +160,9 @@ Requires PHP 8.3+ and Laravel 12 or 13.
 - Feed blocks fetch only public addresses. They do not follow redirects, they time out, and they ignore responses over 1 MB.
 - The editor preview runs in a sandboxed iframe and is never sent as an email.
 
-[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.2.0...HEAD
-[1.2.0]: https://github.com/scoppy9201/mail/compare/v1.1.1...v1.2.0
-[1.1.1]: https://github.com/scoppy9201/mail/compare/v1.1.0...v1.1.1
+[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/scoppy9201/mail/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/scoppy9201/mail/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/scoppy9201/mail/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/scoppy9201/mail/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/scoppy9201/mail/releases/tag/v1.0.0

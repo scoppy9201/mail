@@ -39,7 +39,7 @@ Available Filters:
 - `number: 2` (decimal places)
 - `pluralize: 'item', 'items'`
 - `truncate: 50`
-- `default: 'fallback value'`
+- `default: 'fallback value'`, or just `| "fallback value"`
 - `raw` (see below)
 
 **Escaping.** `TemplateMailable` (the transactional send) HTML-escapes every value that comes from the data you pass in, where it lands

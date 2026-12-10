@@ -75,7 +75,7 @@ export const starter: EmailDocument = {
 };
 
 export function useStudio() {
-    const editor = ref<(HTMLElement & { value: EmailDocument }) | null>(null);
+    const editor = ref<(HTMLElement & { value: EmailDocument; previewContext?: Record<string, unknown> | null }) | null>(null);
     const pending = ref<'audit' | 'export'>();
     const report = ref<Audit>();
     const feedback = ref('');
@@ -88,7 +88,9 @@ export function useStudio() {
         }
 
         pending.value = action;
-        const payload = JSON.stringify(editor.value.value);
+        // The check runs for the contact being previewed, so it can list the merge tags that contact has no value for.
+        const context = action === 'audit' ? editor.value.previewContext : null;
+        const payload = JSON.stringify(context ? { ...editor.value.value, context } : editor.value.value);
         feedback.value = '';
         if (action === 'audit') {
             report.value = undefined;
@@ -112,7 +114,8 @@ export function useStudio() {
 
             if (action === 'audit') {
                 const result = await response.json() as Audit;
-                if (JSON.stringify(editor.value?.value) === payload) {
+                const current = editor.value ? (context ? { ...editor.value.value, context } : editor.value.value) : null;
+                if (JSON.stringify(current) === payload) {
                     report.value = result;
                 }
                 return;

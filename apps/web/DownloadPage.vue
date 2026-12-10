@@ -9,7 +9,7 @@ const os = ref<Os>(guess());
 const more = ref(false);
 const copied = ref('');
 
-const version = '1.2.0';
+const version = '1.3.0';
 const release = `${source}/releases/latest/download`;
 
 // Portable downloads carry their own PHP: unpack and run, nothing to install and no internet needed afterwards.

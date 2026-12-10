@@ -37,15 +37,19 @@ php artisan vendor:publish --tag=mail-builder-assets
 </script>
 ```
 
-- `value` is the document, in the shape `EmailDocument::fromArray()` takes: `{subject?, preview_text?, theme?, slots: [{type, data, visibility?}]}`. Keys other than `slots` are kept untouched.
+- `value` is the document, in the shape `EmailDocument::fromArray()` takes: `{subject?, preview_text?, theme?, slots: [{type, data, visibility?, repeat?}]}`. Keys other than `slots` are kept untouched.
 - The `change` event carries the new document. With a `name` attribute the element also keeps a hidden input in sync with the JSON, for a plain form post.
 - The element's own `change` event is a `CustomEvent`; the browser's native `change` and `input` events from the fields inside the editor do not leave it, so a surrounding form never sees them.
 - The page needs `<meta name="csrf-token">` for Laravel's CSRF check; the editor sends it as `X-CSRF-TOKEN`.
 - To talk to the server some other way, set `editor.adapter = { loadSchema(), preview(document) }`.
 
+## Personalization
+
+Type `{{` in any field to insert a merge tag, choose a contact in **Preview as** to see their version of the email, and use **Personalize** in a block's panel to show it to some contacts or repeat it for each item of a list. Set your own sample contacts with `editor.contacts`. See [Personalization](/docs/personalization).
+
 ## Templates
 
-The **Templates** tab has 36 ready-made emails in 16 categories (onboarding, newsletter, promotion, transactional, lifecycle, events, e-commerce, SaaS, education, food and drink, travel, real estate, health, non-profit, seasonal and internal), with category filters and your own saved templates. Applying one replaces the blocks; Undo brings yours back.
+The **Templates** tab has 37 ready-made emails in 16 categories (onboarding, newsletter, promotion, transactional, lifecycle, events, e-commerce, SaaS, education, food and drink, travel, real estate, health, non-profit, seasonal and internal), with category filters and your own saved templates. Applying one replaces the blocks; Undo brings yours back.
 
 - **Save as template** stores the current email with a name, category and description.
 - Each saved template can be applied, **updated** with the current email, renamed, duplicated, exported as JSON or deleted.

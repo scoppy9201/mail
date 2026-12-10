@@ -23,7 +23,8 @@
 | | |
 | --- | --- |
 | 🧱 **31 block responsive** | Hero, nội dung, cột, sản phẩm, đếm ngược, feed RSS... tự co về một cột trên điện thoại, giữ bố cục trên Outlook. |
-| 🗂️ **Kho template** | 36 mẫu dựng sẵn trong 16 nhóm: thương mại điện tử, SaaS, giáo dục, nhà hàng, du lịch, bất động sản, y tế, phi lợi nhuận, lễ Tết... Lọc theo nhóm, lưu template riêng, đổi tên, nhân bản, tìm kiếm, nhập / xuất JSON. |
+| 🎯 **Cá nhân hoá** | Gõ `{{` để chèn biến, xem email dưới tên từng khách, cảnh báo biến thiếu giá trị, block chỉ hiện cho một nhóm khách, block lặp theo giỏ hàng / đơn hàng. [Hướng dẫn](docs/guide/personalization.md) |
+| 🗂️ **Kho template** | 37 mẫu dựng sẵn trong 16 nhóm: thương mại điện tử, SaaS, giáo dục, nhà hàng, du lịch, bất động sản, y tế, phi lợi nhuận, lễ Tết... Lọc theo nhóm, lưu template riêng, đổi tên, nhân bản, tìm kiếm, nhập / xuất JSON. |
 | 🔤 **Biến động** | Merge tag kiểu Liquid: `{{ contact.first_name \| default: "bạn" }}`, kèm filter ngày, tiền tệ, số, viết hoa. |
 | 📱 **Preview responsive** | Chuyển Desktop / Mobile, xem trước tiêu đề và preview text như trong hộp thư. |
 | ✅ **Kiểm tra trước khi gửi** | Audit link hỏng, ảnh thiếu alt, dung lượng, khả năng đọc. |
