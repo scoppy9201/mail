@@ -1,4 +1,4 @@
-// The editor's document model: an ordered list of slots, `{id, type, data, visibility?}`. Every function returns a new
+// The editor's document model: an ordered list of slots, `{id, type, data, visibility?, repeat?}`. Every function returns a new
 // list and never changes its argument, so the history can keep snapshots cheaply.
 
 let counter = 0;
@@ -60,6 +60,10 @@ export function fromDocument(document) {
             next.visibility = clone(slot.visibility);
         }
 
+        if (slot.repeat) {
+            next.repeat = clone(slot.repeat);
+        }
+
         return next;
     });
 }
@@ -73,6 +77,10 @@ export function toDocument(slots, base = {}) {
 
             if (slot.visibility) {
                 out.visibility = clone(slot.visibility);
+            }
+
+            if (slot.repeat) {
+                out.repeat = clone(slot.repeat);
             }
 
             return out;
@@ -166,6 +174,30 @@ export function setField(slots, id, path, value) {
         }
 
         return { ...slot, data };
+    });
+}
+
+/**
+ * Set or clear a slot's rule: `visibility` (`{field, operator, value}`) or `repeat` (`{each, as}`). A rule without its
+ * path (`field`, `each`) is removed, so a half-filled form never reaches the compiler.
+ */
+export function setRule(slots, id, name, rule) {
+    const required = name === 'repeat' ? 'each' : 'field';
+
+    return slots.map((slot) => {
+        if (slot.id !== id) {
+            return slot;
+        }
+
+        const next = { ...slot };
+
+        if (rule && typeof rule[required] === 'string' && rule[required].trim() !== '') {
+            next[name] = clone(rule);
+        } else {
+            delete next[name];
+        }
+
+        return next;
     });
 }
 

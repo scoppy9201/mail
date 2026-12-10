@@ -87,3 +87,13 @@ test('a refusal and a missing key are reported clearly', async () => {
 test('local providers need no key', () => {
     assert.deepEqual(AI_PROVIDERS.filter((p) => !p.key).map((p) => p.id), ['ollama', 'lmstudio']);
 });
+
+test('rules on a slot are kept when well formed and dropped otherwise', () => {
+    const { document } = cleanDocument({ slots: [
+        { type: 'hero', data: {}, visibility: { field: 'contact.plan', operator: 'equals', value: 'pro' }, repeat: { each: 'cart.items', as: 'product' }, extra: 1 },
+        { type: 'hero', data: {}, visibility: { field: 'bad path!' }, repeat: { each: 'x', as: 'a.b' } },
+    ] }, ['hero']);
+
+    assert.deepEqual(document.slots[0], { type: 'hero', data: {}, visibility: { field: 'contact.plan', operator: 'equals', value: 'pro' }, repeat: { each: 'cart.items', as: 'product' } });
+    assert.deepEqual(document.slots[1], { type: 'hero', data: {}, repeat: { each: 'x' } });
+});

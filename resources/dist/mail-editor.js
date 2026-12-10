@@ -69,7 +69,7 @@ function icon(paths) {
 }
 
 // ---- model.js
-// The editor's document model: an ordered list of slots, `{id, type, data, visibility?}`. Every function returns a new
+// The editor's document model: an ordered list of slots, `{id, type, data, visibility?, repeat?}`. Every function returns a new
 // list and never changes its argument, so the history can keep snapshots cheaply.
 
 let counter = 0;
@@ -131,6 +131,10 @@ function fromDocument(document) {
             next.visibility = clone(slot.visibility);
         }
 
+        if (slot.repeat) {
+            next.repeat = clone(slot.repeat);
+        }
+
         return next;
     });
 }
@@ -144,6 +148,10 @@ function toDocument(slots, base = {}) {
 
             if (slot.visibility) {
                 out.visibility = clone(slot.visibility);
+            }
+
+            if (slot.repeat) {
+                out.repeat = clone(slot.repeat);
             }
 
             return out;
@@ -237,6 +245,30 @@ function setField(slots, id, path, value) {
         }
 
         return { ...slot, data };
+    });
+}
+
+/**
+ * Set or clear a slot's rule: `visibility` (`{field, operator, value}`) or `repeat` (`{each, as}`). A rule without its
+ * path (`field`, `each`) is removed, so a half-filled form never reaches the compiler.
+ */
+function setRule(slots, id, name, rule) {
+    const required = name === 'repeat' ? 'each' : 'field';
+
+    return slots.map((slot) => {
+        if (slot.id !== id) {
+            return slot;
+        }
+
+        const next = { ...slot };
+
+        if (rule && typeof rule[required] === 'string' && rule[required].trim() !== '') {
+            next[name] = clone(rule);
+        } else {
+            delete next[name];
+        }
+
+        return next;
     });
 }
 
@@ -680,6 +712,17 @@ const LIBRARY = [
                 { title: 'Linen shirt', description: 'Breathable and relaxed. $54', button_text: 'Shop', button_url: 'https://example.com/p/3' },
             ] } },
             button('See all new arrivals', 'https://example.com/new', 'dark'),
+            foot(),
+        ]),
+    make('cart-reminder', 'Cart reminder (personalized)', 'E-commerce', 'Lists each item in the contact\'s cart, with a perk only Pro members see. Try "Preview as".', ['#1c1917', '#ea580c', '#fff7ed'],
+        '{{contact.first_name | "Hey"}}, your cart is waiting', 'You left {{cart.total | "a few"}} good things behind.', [
+            head('Your cart', '#1c1917', '#ffffff'),
+            text(`<h2>Still thinking it over, ${hi}?</h2><p>We saved your cart. Here is what is in it:</p>`),
+            { type: 'body_text', data: { content: '<p><strong>{{loop.number}}. {{item.name}}</strong><br>Qty {{item.qty}} · {{item.price}}</p>', align: 'left', padding_top: 4, padding_bottom: 4 }, repeat: { each: 'cart.items', as: 'item' } },
+            { ...text('<p><strong>Total: {{cart.total}}</strong></p>'), visibility: { field: 'cart.items', operator: 'is_not_empty' } },
+            { ...text('<p>⭐ As a Pro member, shipping on this order is free.</p>'), visibility: { field: 'contact.plan', operator: 'equals', value: 'pro' } },
+            { ...text('<p>You have <strong>{{contact.points}} points</strong>: enough for 10% off at checkout.</p>'), visibility: { field: 'contact.points', operator: 'greater_than', value: '500' } },
+            button('Finish checking out', 'https://example.com/cart', 'primary', { bg_color: '#ea580c' }),
             foot(),
         ]),
     make('back-in-stock', 'Back in stock', 'E-commerce', 'Tell a waiting customer that their item is available again.', ['#ffffff', '#0f766e', '#f0fdfa'],
@@ -1327,7 +1370,11 @@ function describeBlocks(schemas) {
         .join('\n');
 }
 
-const MERGE_TAG_HELP = 'Merge tags are written {{contact.first_name | default: "there"}}, {{company.name}}, {{unsubscribe_url}}. Use them for personal details; never invent real names or addresses.';
+const MERGE_TAG_HELP = [
+    'Merge tags are written {{contact.first_name | "there"}} (the quoted text is the fallback), {{company.name}}, {{unsubscribe_url}}. Use them for personal details; never invent real names or addresses.',
+    'A slot may also have "visibility": {"field": "contact.plan", "operator": "equals", "value": "pro"} (operators: equals, not_equals, contains, in, greater_than, less_than, is_empty, is_not_empty) to show it only to some recipients,',
+    'and "repeat": {"each": "cart.items", "as": "item"} to render it once per item of a list, using {{item.name}} and {{loop.number}} in its fields. Use these only when the request needs them.',
+].join(' ');
 
 /** Instructions that make any model answer with one Ommicom email document. */
 function systemPrompt(schemas) {
@@ -1398,7 +1445,18 @@ function cleanDocument(raw, knownTypes) {
             continue;
         }
 
-        slots.push({ type: slot.type, data: slot.data && typeof slot.data === 'object' && !Array.isArray(slot.data) ? slot.data : {} });
+        const clean = { type: slot.type, data: slot.data && typeof slot.data === 'object' && !Array.isArray(slot.data) ? slot.data : {} };
+        const path = (value) => typeof value === 'string' && /^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)*$/.test(value);
+
+        // Rules are kept only when well formed; anything else the model added to a slot is dropped.
+        if (path(slot.visibility?.field)) {
+            clean.visibility = { field: slot.visibility.field, operator: String(slot.visibility.operator ?? 'equals'), ...(slot.visibility.value !== undefined ? { value: String(slot.visibility.value) } : {}) };
+        }
+        if (path(slot.repeat?.each)) {
+            clean.repeat = { each: slot.repeat.each, ...(path(slot.repeat.as) && !slot.repeat.as.includes('.') ? { as: slot.repeat.as } : {}) };
+        }
+
+        slots.push(clean);
     }
 
     if (slots.length === 0) {
@@ -1474,11 +1532,363 @@ async function generate({ provider, baseUrl, model, apiKey, signal }, system, us
     return data?.choices?.[0]?.message?.content ?? '';
 }
 
+// ---- personalize.js
+// Personalization: sample contacts to preview with, the merge-tag picker, and which tags lack a value for a contact.
+// Pure functions only, so they can be tested without a browser.
+
+/** Links the sending service fills in: never reported as missing. */
+const SYSTEM_TAGS = ['unsubscribe_url', 'web_view_url', 'preferences_url', 'current_year'];
+
+/** Sample contacts. A host replaces them with its own through the editor's `contacts` property. */
+const DEFAULT_CONTACTS = [
+    {
+        id: 'alex',
+        label: 'Alex · Pro',
+        data: {
+            company: { name: 'Fieldwork Coffee', address: '12 Trang Tien, Hanoi' },
+            contact: { first_name: 'Alex', last_name: 'Nguyen', email: 'alex@example.com', company: 'Fieldwork Studio', city: 'Hanoi', plan: 'pro', points: 1250 },
+            cart: {
+                total: '$86.00',
+                items: [
+                    { name: 'House blend beans, 1 kg', qty: 2, price: '$48.00', url: 'https://example.com/p/house-blend' },
+                    { name: 'Ceramic pour-over', qty: 1, price: '$28.00', url: 'https://example.com/p/pour-over' },
+                    { name: 'Paper filters, 100', qty: 1, price: '$10.00', url: 'https://example.com/p/filters' },
+                ],
+            },
+            order: { number: 'A-1042', date: '2026-12-01' },
+        },
+    },
+    {
+        id: 'sam',
+        label: 'Sam · Free',
+        data: {
+            company: { name: 'Fieldwork Coffee', address: '12 Trang Tien, Hanoi' },
+            contact: { first_name: 'Sam', last_name: 'Tran', email: 'sam@example.com', company: '', city: 'Da Nang', plan: 'free', points: 40 },
+            cart: { total: '$12.00', items: [{ name: 'Cold brew sampler', qty: 1, price: '$12.00', url: 'https://example.com/p/cold-brew' }] },
+            order: { number: 'A-1043', date: '2026-12-03' },
+        },
+    },
+    {
+        id: 'new',
+        label: 'New subscriber',
+        data: { company: { name: 'Fieldwork Coffee', address: '12 Trang Tien, Hanoi' }, contact: { email: 'hello@example.com', plan: 'free' }, cart: { items: [] } },
+    },
+];
+
+/** Tags offered when a host gives none and the contacts have none: what most emails need. */
+const DEFAULT_MERGE_TAGS = [
+    ['{{ contact.first_name | "there" }}', 'First name, with fallback'],
+    ['{{ contact.email }}', 'Email address'],
+    ['{{ company.name }}', 'Your company'],
+    ['{{ unsubscribe_url }}', 'Unsubscribe link'],
+    ['{{ web_view_url }}', 'View in browser link'],
+];
+
+/** Visibility operators the compiler understands, in the order the editor offers them. */
+const OPERATORS = [
+    ['equals', 'is'],
+    ['not_equals', 'is not'],
+    ['contains', 'contains'],
+    ['in', 'is one of'],
+    ['greater_than', 'is more than'],
+    ['less_than', 'is less than'],
+    ['is_not_empty', 'has a value'],
+    ['is_empty', 'has no value'],
+];
+
+const PATH = /^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)*$/;
+const TAG = /\{\{\s*([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*)\s*(\|[^}]*)?\}\}/g;
+
+function isPath(text) {
+    return typeof text === 'string' && PATH.test(text);
+}
+
+function isPlainObject(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Every path in a contact's data: `contact.first_name`, and `cart.items` as a list. Items of a list are described by
+ * their first item, as `item.name`, so the picker can offer them inside a repeating block.
+ *
+ * @returns {{path: string, list: boolean, sample: string}[]}
+ */
+function pathsOf(data, prefix = '') {
+    const out = [];
+
+    for (const [key, value] of Object.entries(isPlainObject(data) ? data : {})) {
+        const path = prefix ? `${prefix}.${key}` : key;
+
+        if (Array.isArray(value)) {
+            out.push({ path, list: true, sample: `${value.length} item${value.length === 1 ? '' : 's'}` });
+        } else if (isPlainObject(value)) {
+            out.push(...pathsOf(value, path));
+        } else {
+            out.push({ path, list: false, sample: value === null || value === undefined ? '' : String(value) });
+        }
+    }
+
+    return out;
+}
+
+/** The fields of the items of a list, across all contacts: `['name', 'qty', …]`. */
+function itemKeys(contacts, listPath) {
+    const keys = new Set();
+
+    for (const contact of contacts) {
+        const list = get(contact?.data, listPath);
+
+        for (const item of Array.isArray(list) ? list : []) {
+            for (const key of Object.keys(isPlainObject(item) ? item : {})) {
+                keys.add(key);
+            }
+        }
+    }
+
+    return [...keys];
+}
+
+/** The paths of all contacts together, first contact's sample first: what the picker and the rule editor offer. */
+function knownPaths(contacts) {
+    const seen = new Map();
+
+    for (const contact of contacts) {
+        for (const entry of pathsOf(contact?.data)) {
+            if (!seen.has(entry.path) || (seen.get(entry.path).sample === '' && entry.sample !== '')) {
+                seen.set(entry.path, entry);
+            }
+        }
+    }
+
+    return [...seen.values()];
+}
+
+/** The value at a dotted path, or undefined. */
+function get(data, path) {
+    let value = data;
+
+    for (const key of String(path).split('.')) {
+        if (value === null || typeof value !== 'object' || !(key in value)) {
+            return undefined;
+        }
+
+        value = value[key];
+    }
+
+    return value;
+}
+
+/**
+ * Whether the text before the caret opens a tag: `Hi {{ con|` gives `{start, query: 'con'}`, where `start` is the
+ * index of the `{{`. A closed tag, a line break or a character a path cannot hold ends it.
+ */
+function findTrigger(text, caret) {
+    const before = String(text ?? '').slice(0, caret);
+    const match = /\{\{\s*([a-zA-Z0-9_.]*)$/.exec(before);
+
+    return match ? { start: match.index, query: match[1] } : null;
+}
+
+/**
+ * The picker's entries for a query: `[{tag, label, detail}]`, best matches first. Paths match on any part, so
+ * `name` finds `contact.first_name`; entries starting with the query come first.
+ */
+function suggestions({ contacts = [], mergeTags = [], items = [] }, query = '', limit = 8) {
+    const entries = [];
+    const add = (path, detail, label = path) => {
+        if (!entries.some((entry) => entry.path === path)) {
+            entries.push({ path, tag: `{{ ${path} }}`, label, detail });
+        }
+    };
+
+    for (const { as, keys } of items) {
+        for (const key of keys) {
+            add(`${as}.${key}`, 'each item');
+        }
+        add('loop.number', 'position: 1, 2, 3…');
+    }
+
+    for (const entry of knownPaths(contacts)) {
+        if (!entry.list) {
+            add(entry.path, entry.sample);
+        }
+    }
+
+    for (const [tag, label] of mergeTags) {
+        const path = /\{\{\s*([a-zA-Z0-9_.]+)/.exec(tag)?.[1];
+
+        if (path && !entries.some((entry) => entry.path === path)) {
+            entries.push({ path, tag, label: path, detail: label });
+        }
+    }
+
+    const q = query.toLowerCase();
+    const score = (entry) => {
+        const path = entry.path.toLowerCase();
+
+        if (q === '') {
+            return 0;
+        }
+        if (path.startsWith(q)) {
+            return 0;
+        }
+        if (path.split('.').some((part) => part.startsWith(q))) {
+            return 1;
+        }
+
+        return path.includes(q) ? 2 : -1;
+    };
+
+    return entries
+        .map((entry, order) => ({ entry, order, rank: score(entry) }))
+        .filter(({ rank }) => rank >= 0)
+        .sort((a, b) => a.rank - b.rank || a.order - b.order)
+        .slice(0, limit)
+        .map(({ entry }) => entry);
+}
+
+/** Replace the typed `{{ query` with a whole tag: `{text, caret}` with the caret after the tag. */
+function insertTag(text, trigger, caret, tag) {
+    const source = String(text ?? '');
+    let end = caret;
+
+    // A tag the user had started to close (`{{ con}}`) is replaced whole.
+    const rest = /^[a-zA-Z0-9_.]*\s*\}?\}?/.exec(source.slice(caret))?.[0] ?? '';
+    end += rest.length;
+
+    const next = source.slice(0, trigger.start) + tag + source.slice(end);
+
+    return { text: next, caret: trigger.start + tag.length };
+}
+
+/** Every string in a value, deeply. */
+function strings(value, out = []) {
+    if (typeof value === 'string') {
+        out.push(value);
+    } else if (Array.isArray(value)) {
+        value.forEach((item) => strings(item, out));
+    } else if (isPlainObject(value)) {
+        Object.values(value).forEach((item) => strings(item, out));
+    }
+
+    return out;
+}
+
+/**
+ * Tags in a document that would show as they are for a contact: no value at their path and no fallback. Tags of a
+ * repeating block's item (and `loop`) are checked against the list's first item.
+ *
+ * @returns {string[]} The paths, each once.
+ */
+function missingTags(document, data) {
+    const missing = new Set();
+    const texts = [document?.subject, document?.preview_text];
+
+    const check = (text, scope) => {
+        for (const match of String(text ?? '').matchAll(TAG)) {
+            const [, path, filters = ''] = match;
+            const hasFallback = /\|\s*(default\b|["'])/.test(filters.replaceAll('&quot;', '"'));
+
+            if (hasFallback || SYSTEM_TAGS.includes(path)) {
+                continue;
+            }
+
+            const value = get(scope, path);
+
+            if (value === undefined || value === null || value === '') {
+                missing.add(path);
+            }
+        }
+    };
+
+    for (const text of texts) {
+        check(text, data);
+    }
+
+    for (const slot of document?.slots ?? []) {
+        if (!isVisible(slot, data)) {
+            // Hidden for this contact: its tags are never sent.
+            continue;
+        }
+
+        const each = slot.repeat?.each;
+        const as = isPath(slot.repeat?.as) && !slot.repeat.as.includes('.') && slot.repeat.as !== 'loop' ? slot.repeat.as : 'item';
+        const found = isPath(each) ? get(data, each) : undefined;
+        // Like the compiler: a list, or the values of an object.
+        const list = Array.isArray(found) ? found : found && typeof found === 'object' ? Object.values(found) : undefined;
+
+        if (isPath(each) && (!Array.isArray(list) || list.length === 0)) {
+            // Nothing to repeat for this contact: the block is not in the email, so its tags do not matter.
+            continue;
+        }
+
+        const scope = isPath(each) ? { ...data, [as]: list[0], loop: { index: 0, number: 1, first: true, last: list.length === 1, count: list.length } } : data;
+
+        for (const text of strings(slot.data)) {
+            check(text, scope);
+        }
+    }
+
+    return [...missing];
+}
+
+/** Whether a slot's visibility rule lets a contact see it: the same operators and comparisons as the compiler. */
+function isVisible(slot, data) {
+    const rule = slot?.visibility;
+
+    if (!rule?.field) {
+        return true;
+    }
+
+    const actual = get(data, rule.field);
+    const scalar = ['string', 'number', 'boolean'].includes(typeof actual);
+    const text = scalar ? String(actual === true ? '1' : actual === false ? '' : actual) : '';
+    const wanted = rule.value === undefined || rule.value === null ? '' : String(rule.value);
+    // PHP's is_numeric: decimal digits with an optional sign, point and exponent; surrounding whitespace allowed.
+    const numeric = (value) => typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string' && /^\s*[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i.test(value);
+    const empty = actual === undefined || actual === null || actual === '' || actual === false || actual === 0 || actual === '0'
+        || (typeof actual === 'object' && Object.keys(actual).length === 0);
+
+    switch (rule.operator ?? 'equals') {
+        case 'equals': return scalar && text === wanted;
+        case 'not_equals': return !scalar || text !== wanted;
+        case 'contains': return Array.isArray(actual)
+            ? actual.some((item) => ['string', 'number', 'boolean'].includes(typeof item) && String(item).toLowerCase() === wanted.toLowerCase())
+            : text.toLowerCase().includes(wanted.toLowerCase());
+        case 'is_empty': return empty;
+        case 'is_not_empty': return !empty;
+        case 'greater_than': return numeric(actual) && numeric(rule.value) && Number(actual) > Number(rule.value);
+        case 'less_than': return numeric(actual) && numeric(rule.value) && Number(actual) < Number(rule.value);
+        case 'in': return scalar && wanted.split(',').map((o) => o.trim().toLowerCase()).includes(text.trim().toLowerCase());
+        default: return true;
+    }
+}
+
+/** A short, readable rule: `Shows when contact.plan is pro`. */
+function describeRule(slot) {
+    const parts = [];
+    const rule = slot?.visibility;
+
+    if (rule?.field) {
+        const operator = OPERATORS.find(([value]) => value === (rule.operator ?? 'equals'))?.[1] ?? rule.operator;
+        const valueless = rule.operator === 'is_empty' || rule.operator === 'is_not_empty';
+
+        parts.push(`Shows when ${rule.field} ${operator}${valueless ? '' : ` ${rule.value ?? ''}`}`.trim());
+    }
+
+    if (slot?.repeat?.each) {
+        parts.push(`Repeats for each ${slot.repeat.each}`);
+    }
+
+    return parts.join(' · ');
+}
+
 // ---- ommicom-mail-editor.js
 // <ommicom-mail-editor>: a drag-and-drop editor for the email slots of ommicom/mail.
 //
 // It edits the slot document as data and never edits HTML: the server renders the preview with the same compiler that
 // builds the email, so what you see is what is sent. See the README for the attributes, properties and events.
+
 
 
 
@@ -1497,14 +1907,6 @@ const TABS = ['blocks', 'templates', 'ai', 'structure'];
 const AI_SETTINGS_KEY = 'ommicom-mail:ai';
 const SUBJECT_IDEAL = 60;
 const PREVIEW_IDEAL = 90;
-const MERGE_TAGS = [
-    ['{{contact.first_name}}', 'First name'],
-    ['{{contact.first_name | default: "there"}}', 'First name, with fallback'],
-    ['{{contact.email}}', 'Email address'],
-    ['{{company.name}}', 'Your company'],
-    ['{{unsubscribe_url}}', 'Unsubscribe link'],
-    ['{{web_view_url}}', 'View in browser link'],
-];
 
 /** The default adapter: the two routes of the package (`mail-builder.editor.routes`). */
 function headers() {
@@ -1544,6 +1946,10 @@ function fetchAdapter(element) {
 
 class OmmicomMailEditor extends HTMLElement {
     #adapter = null;
+    #contacts = DEFAULT_CONTACTS;
+    #mergeTags = DEFAULT_MERGE_TAGS;
+    #previewAs = '';
+    #picker = null;
     #templateStore = null;
     #saved = [];
     #templateQuery = '';
@@ -1610,6 +2016,39 @@ class OmmicomMailEditor extends HTMLElement {
         }
 
         this.#load(document);
+    }
+
+    /** Sample contacts to preview with: `[{id, label, data}]`, where `data` is the merge-tag context of one recipient. */
+    get contacts() {
+        return this.#contacts;
+    }
+
+    set contacts(list) {
+        this.#contacts = Array.isArray(list) ? list.filter((c) => c && typeof c.id === 'string' && c.data && typeof c.data === 'object') : DEFAULT_CONTACTS;
+
+        if (!this.#contacts.some((c) => c.id === this.#previewAs)) {
+            this.#previewAs = '';
+        }
+
+        if (this.#ready) {
+            this.#renderPreviewAs();
+            this.#refresh({ panel: true });
+            this.#scheduleRender(true);
+        }
+    }
+
+    /** Extra tags for the picker: `[['{{ order.number }}', 'Order number'], …]`. */
+    set mergeTags(list) {
+        this.#mergeTags = Array.isArray(list) ? list.filter((t) => Array.isArray(t) && typeof t[0] === 'string') : DEFAULT_MERGE_TAGS;
+
+        if (this.#ready && !this.#selectedId) {
+            this.#refresh({ panel: true });
+        }
+    }
+
+    /** The context of the contact the preview shows (null for the template itself): pass it to the audit. */
+    get previewContext() {
+        return this.#contacts.find((c) => c.id === this.#previewAs)?.data ?? null;
     }
 
     /**
@@ -1686,6 +2125,9 @@ class OmmicomMailEditor extends HTMLElement {
         refs.desktop = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'true', onclick: () => this.#setDevice('desktop') }, 'Desktop');
         refs.mobile = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'false', onclick: () => this.#setDevice('mobile') }, 'Mobile');
         refs.count = h('span', { class: 'ome-count' });
+        refs.previewAs = h('select', { class: 'ome-input ome-preview-as', 'aria-label': 'Preview as', title: 'Preview the email as one of your contacts', onchange: (event) => this.#setPreviewAs(event.target.value) });
+        refs.missing = h('p', { class: 'ome-missing', role: 'status', hidden: true });
+        refs.picker = h('ul', { class: 'ome-picker', role: 'listbox', 'aria-label': 'Merge tags', hidden: true });
         refs.status = h('span', { class: 'ome-status', role: 'status' });
         refs.live = h('div', { class: 'ome-sr-only', 'aria-live': 'polite', 'aria-atomic': 'true' });
         refs.palette = h('div', { class: 'ome-palette' });
@@ -1724,16 +2166,17 @@ class OmmicomMailEditor extends HTMLElement {
             h('div', { class: 'ome-bar' },
                 h('div', { class: 'ome-bar-group' }, refs.undo, refs.redo),
                 h('div', { class: 'ome-segmented', role: 'group', 'aria-label': 'Preview size' }, refs.desktop, refs.mobile),
-                h('div', { class: 'ome-bar-end' }, refs.status, refs.count),
+                h('div', { class: 'ome-bar-end' }, refs.status, refs.previewAs, refs.count),
             ),
             h(
                 'div',
                 { class: 'ome-body' },
                 h('aside', { class: 'ome-left', 'aria-label': 'Blocks, templates and layers' }, refs.tabs, refs.blocksPane, refs.templatesPane, refs.aiPane, refs.structurePane),
-                h('main', { class: 'ome-canvas' }, refs.error, refs.empty, refs.stage),
+                h('main', { class: 'ome-canvas' }, refs.error, refs.missing, refs.empty, refs.stage),
                 h('aside', { class: 'ome-right', 'aria-label': 'Block settings' }, refs.panel),
             ),
             refs.live,
+            refs.picker,
         );
 
         // The browser's own change and input events from the editor's fields stay inside it. A host's form must not take
@@ -1748,6 +2191,7 @@ class OmmicomMailEditor extends HTMLElement {
 
         this.append(root);
         this.#built = true;
+        this.#wirePicker(refs.panel);
 
         if (this.hasAttribute('name')) {
             refs.input = h('input', { type: 'hidden', name: this.getAttribute('name') });
@@ -1801,6 +2245,7 @@ class OmmicomMailEditor extends HTMLElement {
         this.#load(initial ?? { slots: [] });
         this.#renderPalette();
         this.#renderTemplates();
+        this.#renderPreviewAs();
         this.#loadSaved();
 
         if (this.getAttribute('initial-device') === 'mobile') {
@@ -1960,8 +2405,12 @@ class OmmicomMailEditor extends HTMLElement {
             return;
         }
 
-        const documentData = toDocument(this.#slots, this.#base);
+        const template = toDocument(this.#slots, this.#base);
+        const context = this.previewContext;
+        const documentData = context ? { ...template, context } : template;
         const key = JSON.stringify(documentData);
+
+        this.#showMissing(template, context);
 
         // Nothing changed since the preview on screen (a focus change, a no-op edit): no request, no repaint.
         if (key === this.#renderedKey) {
@@ -2689,6 +3138,7 @@ class OmmicomMailEditor extends HTMLElement {
                         { type: 'button', class: 'ome-structure-select', 'aria-current': selected ? 'true' : false, 'aria-label': `${label}${summary ? `: ${summary}` : ''}. Block ${index + 1} of ${this.#slots.length}.`, onclick: () => this.#select(slot.id) },
                         h('span', { class: 'ome-structure-label' }, label),
                         summary ? h('span', { class: 'ome-structure-summary' }, summary) : null,
+                        slot.visibility?.field || slot.repeat?.each ? h('span', { class: 'ome-structure-rule' }, describeRule(slot)) : null,
                     ),
                     h(
                         'span',
@@ -2713,6 +3163,264 @@ class OmmicomMailEditor extends HTMLElement {
     }
 
     /** Subject, preview text, an inbox preview and merge tags: what decides whether the email gets opened. */
+    // ---------------------------------------------------------------------------------------------------------------
+    // Personalization
+
+    #renderPreviewAs() {
+        const select = this.#refs.previewAs;
+
+        clear(select);
+        select.append(
+            h('option', { value: '', selected: this.#previewAs === '' }, 'Preview: template'),
+            ...this.#contacts.map((contact) => h('option', { value: contact.id, selected: contact.id === this.#previewAs }, `As ${contact.label ?? contact.id}`)),
+        );
+        select.hidden = this.#contacts.length === 0;
+    }
+
+    #setPreviewAs(id) {
+        this.#previewAs = this.#contacts.some((c) => c.id === id) ? id : '';
+        this.#refs.previewAs.value = this.#previewAs;
+        this.#announce(this.#previewAs ? `Previewing as ${this.#contacts.find((c) => c.id === id)?.label ?? id}.` : 'Previewing the template.');
+        this.#scheduleRender(true);
+        this.dispatchEvent(new CustomEvent('preview-as', { detail: { id: this.#previewAs || null, context: this.previewContext } }));
+    }
+
+    /** Under the toolbar: which tags would show as they are for the contact being previewed. */
+    #showMissing(template, context) {
+        const note = this.#refs.missing;
+
+        if (!context) {
+            note.hidden = true;
+
+            return;
+        }
+
+        const missing = missingTags(template, context);
+        const contact = this.#contacts.find((c) => c.id === this.#previewAs);
+        const name = contact?.data?.contact?.first_name || contact?.label || 'this contact';
+
+        note.hidden = missing.length === 0;
+        clear(note);
+
+        if (missing.length > 0) {
+            note.append(
+                h('strong', {}, `${missing.length} merge tag${missing.length === 1 ? ' has' : 's have'} no value for ${name}: `),
+                ...missing.slice(0, 4).flatMap((path, i) => [i > 0 ? ', ' : '', h('code', {}, path)]),
+                missing.length > 4 ? ` and ${missing.length - 4} more` : '',
+                h('span', {}, '. Add a fallback: ', h('code', {}, `{{ ${missing[0]} | "…" }}`)),
+            );
+        }
+    }
+
+    /** Typing `{{` in any text field of the panel opens a list of merge tags; Enter or a click puts one in. */
+    #wirePicker(container) {
+        const isText = (el) => el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && (el.type === 'text' || el.type === 'search' || el.type === 'url'));
+
+        container.addEventListener('input', (event) => {
+            if (isText(event.target)) {
+                this.#updatePicker(event.target);
+            }
+        });
+        container.addEventListener('keydown', (event) => {
+            if (this.#picker && event.target === this.#picker.field) {
+                this.#pickerKey(event);
+            }
+        }, true);
+        container.addEventListener('focusout', (event) => {
+            if (this.#picker?.field === event.target) {
+                // A click on the list blurs the field first: give it time to land.
+                setTimeout(() => {
+                    if (document.activeElement !== this.#picker?.field) {
+                        this.#closePicker();
+                    }
+                }, 150);
+            }
+        });
+        container.addEventListener('scroll', () => this.#closePicker(), true);
+    }
+
+    #pickerContext() {
+        const slot = this.#slots.find((s) => s.id === this.#selectedId);
+        const repeat = slot?.repeat;
+        const items = repeat?.each ? [{ as: isPath(repeat.as) && !repeat.as.includes('.') && repeat.as !== 'loop' ? repeat.as : 'item', keys: itemKeys(this.#contacts, repeat.each) }] : [];
+
+        return { contacts: this.#contacts, mergeTags: this.#mergeTags, items };
+    }
+
+    #updatePicker(field) {
+        const trigger = findTrigger(field.value, field.selectionStart ?? field.value.length);
+
+        if (!trigger) {
+            this.#closePicker();
+
+            return;
+        }
+
+        const entries = suggestions(this.#pickerContext(), trigger.query);
+
+        if (entries.length === 0) {
+            this.#closePicker();
+
+            return;
+        }
+
+        const active = this.#picker?.field === field ? Math.min(this.#picker.active, entries.length - 1) : 0;
+
+        this.#picker = { field, trigger, entries, active };
+        this.#paintPicker();
+    }
+
+    #paintPicker() {
+        const { picker } = this.#refs;
+        const { field, entries, active } = this.#picker;
+
+        clear(picker);
+        entries.forEach((entry, index) => {
+            picker.append(h('li', {
+                role: 'option',
+                id: `ome-pick-${index}`,
+                class: 'ome-pick',
+                'aria-selected': index === active ? 'true' : 'false',
+                onpointerdown: (event) => {
+                    event.preventDefault();
+                    this.#pick(index);
+                },
+            }, h('code', {}, entry.label), entry.detail ? h('span', {}, entry.detail) : null));
+        });
+
+        const rect = field.getBoundingClientRect();
+        const below = window.innerHeight - rect.bottom > 220;
+
+        picker.hidden = false;
+        picker.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 300))}px`;
+        picker.style.width = `${Math.max(220, Math.min(rect.width, 320))}px`;
+        picker.style.top = below ? `${rect.bottom + 4}px` : '';
+        picker.style.bottom = below ? '' : `${window.innerHeight - rect.top + 4}px`;
+        field.setAttribute('aria-controls', 'ome-picker');
+        field.setAttribute('aria-activedescendant', `ome-pick-${active}`);
+        picker.id = 'ome-picker';
+    }
+
+    #pickerKey(event) {
+        const picker = this.#picker;
+        const count = picker.entries.length;
+
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            picker.active = (picker.active + (event.key === 'ArrowDown' ? 1 : count - 1)) % count;
+            this.#paintPicker();
+        } else if (event.key === 'Enter' || event.key === 'Tab') {
+            event.preventDefault();
+            event.stopPropagation();
+            this.#pick(picker.active);
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            this.#closePicker();
+        }
+    }
+
+    #pick(index) {
+        const { field, trigger, entries } = this.#picker;
+        const entry = entries[index];
+        const { text, caret } = insertTag(field.value, trigger, field.selectionStart ?? field.value.length, entry.tag);
+
+        this.#closePicker();
+        field.value = text;
+        field.focus();
+        field.setSelectionRange(caret, caret);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        this.#announce(`${entry.path} inserted.`);
+    }
+
+    #closePicker() {
+        if (!this.#picker) {
+            return;
+        }
+
+        this.#picker.field.removeAttribute('aria-activedescendant');
+        this.#picker = null;
+        this.#refs.picker.hidden = true;
+    }
+
+    /** "Personalize" in a block's panel: show it only to some contacts, or repeat it for each item of a list. */
+    #renderRules(panel, slot) {
+        const paths = knownPaths(this.#contacts);
+        const fieldList = `ome-paths-${slot.id}`;
+        const listList = `ome-lists-${slot.id}`;
+        const rule = slot.visibility ?? {};
+        const repeat = slot.repeat ?? {};
+        const commitRule = (name, next) => this.#commit(setRule(this.#slots, slot.id, name, next), { key: `${slot.id}:${name}` });
+        const summary = h('span', { class: 'ome-rules-summary' }, describeRule(slot));
+        const refreshSummary = () => {
+            const current = this.#slots.find((s) => s.id === slot.id);
+
+            summary.textContent = describeRule(current);
+            this.#renderStructure();
+        };
+
+        const when = h('select', { class: 'ome-input', 'aria-label': 'Show this block' },
+            h('option', { value: 'always', selected: !rule.field }, 'Everyone'),
+            h('option', { value: 'when', selected: Boolean(rule.field) }, 'Only contacts where…'));
+        const field = h('input', { class: 'ome-input', type: 'text', list: fieldList, placeholder: 'contact.plan', value: rule.field ?? '', 'aria-label': 'Contact field', autocomplete: 'off', spellcheck: 'false' });
+        const operator = h('select', { class: 'ome-input', 'aria-label': 'Condition' }, OPERATORS.map(([value, label]) => h('option', { value, selected: (rule.operator ?? 'equals') === value }, label)));
+        const value = h('input', { class: 'ome-input', type: 'text', placeholder: 'pro', value: rule.value ?? '', 'aria-label': 'Value', autocomplete: 'off' });
+        const condition = h('div', { class: 'ome-rule-row', hidden: !rule.field }, field, operator, value);
+        const syncCondition = () => {
+            value.hidden = operator.value === 'is_empty' || operator.value === 'is_not_empty';
+            value.placeholder = operator.value === 'in' ? 'gold, silver' : operator.value.endsWith('_than') ? '100' : 'pro';
+        };
+        const saveRule = () => {
+            commitRule('visibility', when.value === 'when' && field.value.trim() ? { field: field.value.trim(), operator: operator.value, ...(value.hidden ? {} : { value: value.value }) } : null);
+            refreshSummary();
+        };
+
+        when.addEventListener('change', () => {
+            condition.hidden = when.value !== 'when';
+            if (when.value === 'when') {
+                field.focus();
+            }
+            saveRule();
+        });
+        for (const control of [field, value]) {
+            control.addEventListener('input', saveRule);
+        }
+        operator.addEventListener('change', () => {
+            syncCondition();
+            saveRule();
+        });
+        syncCondition();
+
+        const each = h('input', { class: 'ome-input', type: 'text', list: listList, placeholder: 'cart.items', value: repeat.each ?? '', 'aria-label': 'Repeat for each item of', autocomplete: 'off', spellcheck: 'false' });
+        const as = h('input', { class: 'ome-input ome-rule-as', type: 'text', placeholder: 'item', value: repeat.as ?? '', 'aria-label': 'Call each item', autocomplete: 'off', spellcheck: 'false' });
+        const itemHint = h('p', { class: 'ome-help' });
+        const paintHint = () => {
+            const name = as.value.trim() || 'item';
+            const keys = each.value.trim() ? itemKeys(this.#contacts, each.value.trim()) : [];
+
+            itemHint.textContent = each.value.trim()
+                ? `In this block's fields, ${keys.length ? keys.slice(0, 3).map((k) => `{{ ${name}.${k} }}`).join(', ') : `{{ ${name}.… }}`} and {{ loop.number }} change for each item.`
+                : 'Leave empty to show the block once.';
+        };
+        const saveRepeat = () => {
+            commitRule('repeat', each.value.trim() ? { each: each.value.trim(), ...(as.value.trim() ? { as: as.value.trim() } : {}) } : null);
+            paintHint();
+            refreshSummary();
+        };
+
+        each.addEventListener('input', saveRepeat);
+        as.addEventListener('input', saveRepeat);
+        paintHint();
+
+        panel.append(h('details', { class: 'ome-advanced ome-rules', open: Boolean(rule.field || repeat.each) },
+            h('summary', {}, 'Personalize', summary),
+            h('datalist', { id: fieldList }, paths.filter((p) => !p.list).map((p) => h('option', { value: p.path }, p.sample))),
+            h('datalist', { id: listList }, paths.filter((p) => p.list).map((p) => h('option', { value: p.path }, p.sample))),
+            h('div', { class: 'ome-field' }, h('span', { class: 'ome-label' }, 'Show this block to'), when, condition),
+            h('div', { class: 'ome-field' }, h('span', { class: 'ome-label' }, 'Repeat for each item of'), h('div', { class: 'ome-rule-row' }, each, h('span', { class: 'ome-rule-word' }, 'as'), as), itemHint),
+        ));
+    }
+
     #renderEmailSettings(panel) {
         const counter = (value, ideal) => {
             const length = [...(value ?? '')].length;
@@ -2782,8 +3490,8 @@ class OmmicomMailEditor extends HTMLElement {
                     inbox.preview)),
             h('details', { class: 'ome-tags' },
                 h('summary', {}, 'Personalize with merge tags'),
-                h('p', { class: 'ome-help' }, 'Click to copy, then paste into any text field.'),
-                h('div', { class: 'ome-tag-list' }, ...MERGE_TAGS.map(tag))),
+                h('p', { class: 'ome-help' }, 'Type {{ in any text field to pick one, or click to copy. Add a fallback for contacts without a value: {{ contact.first_name | "there" }}.'),
+                h('div', { class: 'ome-tag-list' }, ...suggestions({ contacts: this.#contacts, mergeTags: this.#mergeTags }, '', 14).map((entry) => tag([entry.tag, entry.detail || entry.label])))),
         ));
     }
 
@@ -2828,6 +3536,7 @@ class OmmicomMailEditor extends HTMLElement {
     #renderPanel() {
         const { panel } = this.#refs;
 
+        this.#closePicker();
         clear(panel);
 
         const slot = this.#slots.find((s) => s.id === this.#selectedId);
@@ -2878,6 +3587,8 @@ class OmmicomMailEditor extends HTMLElement {
         if (advanced.length > 0) {
             panel.append(h('details', { class: 'ome-advanced' }, h('summary', {}, 'Style options'), ...advanced.map((f) => renderField(options(f)))));
         }
+
+        this.#renderRules(panel, slot);
     }
 
     // ---------------------------------------------------------------------------------------------------------------

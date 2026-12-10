@@ -48,7 +48,11 @@ export function describeBlocks(schemas) {
         .join('\n');
 }
 
-export const MERGE_TAG_HELP = 'Merge tags are written {{contact.first_name | default: "there"}}, {{company.name}}, {{unsubscribe_url}}. Use them for personal details; never invent real names or addresses.';
+export const MERGE_TAG_HELP = [
+    'Merge tags are written {{contact.first_name | "there"}} (the quoted text is the fallback), {{company.name}}, {{unsubscribe_url}}. Use them for personal details; never invent real names or addresses.',
+    'A slot may also have "visibility": {"field": "contact.plan", "operator": "equals", "value": "pro"} (operators: equals, not_equals, contains, in, greater_than, less_than, is_empty, is_not_empty) to show it only to some recipients,',
+    'and "repeat": {"each": "cart.items", "as": "item"} to render it once per item of a list, using {{item.name}} and {{loop.number}} in its fields. Use these only when the request needs them.',
+].join(' ');
 
 /** Instructions that make any model answer with one Ommicom email document. */
 export function systemPrompt(schemas) {
@@ -119,7 +123,18 @@ export function cleanDocument(raw, knownTypes) {
             continue;
         }
 
-        slots.push({ type: slot.type, data: slot.data && typeof slot.data === 'object' && !Array.isArray(slot.data) ? slot.data : {} });
+        const clean = { type: slot.type, data: slot.data && typeof slot.data === 'object' && !Array.isArray(slot.data) ? slot.data : {} };
+        const path = (value) => typeof value === 'string' && /^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)*$/.test(value);
+
+        // Rules are kept only when well formed; anything else the model added to a slot is dropped.
+        if (path(slot.visibility?.field)) {
+            clean.visibility = { field: slot.visibility.field, operator: String(slot.visibility.operator ?? 'equals'), ...(slot.visibility.value !== undefined ? { value: String(slot.visibility.value) } : {}) };
+        }
+        if (path(slot.repeat?.each)) {
+            clean.repeat = { each: slot.repeat.each, ...(path(slot.repeat.as) && !slot.repeat.as.includes('.') ? { as: slot.repeat.as } : {}) };
+        }
+
+        slots.push(clean);
     }
 
     if (slots.length === 0) {

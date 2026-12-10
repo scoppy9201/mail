@@ -33,6 +33,17 @@ export const LIBRARY = [
             button('See all new arrivals', 'https://example.com/new', 'dark'),
             foot(),
         ]),
+    make('cart-reminder', 'Cart reminder (personalized)', 'E-commerce', 'Lists each item in the contact\'s cart, with a perk only Pro members see. Try "Preview as".', ['#1c1917', '#ea580c', '#fff7ed'],
+        '{{contact.first_name | "Hey"}}, your cart is waiting', 'You left {{cart.total | "a few"}} good things behind.', [
+            head('Your cart', '#1c1917', '#ffffff'),
+            text(`<h2>Still thinking it over, ${hi}?</h2><p>We saved your cart. Here is what is in it:</p>`),
+            { type: 'body_text', data: { content: '<p><strong>{{loop.number}}. {{item.name}}</strong><br>Qty {{item.qty}} · {{item.price}}</p>', align: 'left', padding_top: 4, padding_bottom: 4 }, repeat: { each: 'cart.items', as: 'item' } },
+            { ...text('<p><strong>Total: {{cart.total}}</strong></p>'), visibility: { field: 'cart.items', operator: 'is_not_empty' } },
+            { ...text('<p>⭐ As a Pro member, shipping on this order is free.</p>'), visibility: { field: 'contact.plan', operator: 'equals', value: 'pro' } },
+            { ...text('<p>You have <strong>{{contact.points}} points</strong>: enough for 10% off at checkout.</p>'), visibility: { field: 'contact.points', operator: 'greater_than', value: '500' } },
+            button('Finish checking out', 'https://example.com/cart', 'primary', { bg_color: '#ea580c' }),
+            foot(),
+        ]),
     make('back-in-stock', 'Back in stock', 'E-commerce', 'Tell a waiting customer that their item is available again.', ['#ffffff', '#0f766e', '#f0fdfa'],
         'It\'s back: {{product.name}} is in stock', 'Quantities are limited. Grab yours before it sells out again.', [
             head('Back in stock'),
