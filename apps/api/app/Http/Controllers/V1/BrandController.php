@@ -7,6 +7,7 @@ namespace Ommicom\Api\Http\Controllers\V1;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Ommicom\Api\Brand\BrandStore;
+use Ommicom\Api\Webhooks\WebhookDispatcher;
 use Ommicom\MailBuilder\Brand\BrandKit;
 
 /** The brand kit: colours, font, logo and company details applied to every email. */
@@ -17,7 +18,7 @@ final class BrandController
         return response()->json(['brand' => self::json($store->get())]);
     }
 
-    public function update(Request $request, BrandStore $store): JsonResponse
+    public function update(Request $request, BrandStore $store, WebhookDispatcher $webhooks): JsonResponse
     {
         $request->validate([
             'name' => ['nullable', 'string', 'max:120'],
@@ -28,7 +29,10 @@ final class BrandController
             'logo_url' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        return response()->json(['brand' => self::json($store->save(BrandKit::fromArray($request->all())))]);
+        $brand = self::json($store->save(BrandKit::fromArray($request->all())));
+        $webhooks->dispatch('brand.updated', ['brand' => $brand]);
+
+        return response()->json(['brand' => $brand]);
     }
 
     /** `theme` and `company` stay JSON objects even when empty. */

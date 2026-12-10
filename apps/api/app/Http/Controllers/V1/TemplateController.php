@@ -8,11 +8,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Ommicom\Api\Templates\TemplateStore;
+use Ommicom\Api\Webhooks\WebhookDispatcher;
 
-/** Saved templates: list, read, create, update, duplicate and delete. */
+/** Saved templates: list, read, create, update, duplicate and delete. Changes are sent to the webhooks. */
 final class TemplateController
 {
-    public function __construct(private readonly TemplateStore $store) {}
+    public function __construct(private readonly TemplateStore $store, private readonly WebhookDispatcher $webhooks) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -27,6 +28,7 @@ final class TemplateController
     public function store(Request $request): JsonResponse
     {
         $template = $this->store->create($this->validated($request, required: true));
+        $this->webhooks->dispatch('template.created', ['template' => $template]);
 
         return response()->json(['data' => $template], 201)->header('Location', url('/api/v1/templates/'.$template['id']));
     }
@@ -35,7 +37,10 @@ final class TemplateController
     {
         $found = $this->findOrFail($template);
 
-        return response()->json(['data' => $this->store->update($found, $this->validated($request, required: false))]);
+        $updated = $this->store->update($found, $this->validated($request, required: false));
+        $this->webhooks->dispatch('template.updated', ['template' => $updated]);
+
+        return response()->json(['data' => $updated]);
     }
 
     public function duplicate(Request $request, string $template): JsonResponse
@@ -43,12 +48,16 @@ final class TemplateController
         $found = $this->findOrFail($template);
         $name = $request->validate(['name' => ['nullable', 'string', 'max:120']])['name'] ?? null;
 
-        return response()->json(['data' => $this->store->duplicate($found, $name)], 201);
+        $copy = $this->store->duplicate($found, $name);
+        $this->webhooks->dispatch('template.created', ['template' => $copy]);
+
+        return response()->json(['data' => $copy], 201);
     }
 
     public function destroy(string $template): Response
     {
         abort_unless($this->store->delete($template), 404, 'Template not found.');
+        $this->webhooks->dispatch('template.deleted', ['template' => ['id' => $template]]);
 
         return response()->noContent();
     }

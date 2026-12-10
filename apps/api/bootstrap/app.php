@@ -8,9 +8,13 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Ommicom\Api\Auth\ApiKeyStore;
 use Ommicom\Api\Brand\BrandStore;
+use Ommicom\Api\Console\KeyCommand;
 use Ommicom\Api\Http\Middleware\CompressResponse;
 use Ommicom\Api\Http\Middleware\LimitRequestSize;
+use Ommicom\Api\Http\Middleware\RequireApiKey;
+use Ommicom\Api\Webhooks\WebhookStore;
 use Ommicom\MailBuilder\MailBuilderServiceProvider;
 
 // The app's own classes. Registered here rather than in composer.json, so a `composer install --no-dev` release works.
@@ -26,11 +30,14 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Cheapest checks first: refuse oversized bodies, then requests over the per-IP rate, then do the work.
+        $middleware->alias(['ommicom.key' => RequireApiKey::class]);
         $middleware->api(prepend: [LimitRequestSize::class, 'throttle:ommicom'], append: [CompressResponse::class]);
     })
     ->registered(function (Application $app): void {
         // The saved brand kit applies to every preview, render and audit that does not bring its own.
         $app->singleton(BrandStore::class);
+        $app->singleton(ApiKeyStore::class);
+        $app->singleton(WebhookStore::class);
         $app->bind('ommicom.brand', fn (Application $app) => $app->make(BrandStore::class)->get());
     })
     ->booted(function (): void {
@@ -41,5 +48,6 @@ return Application::configure(basePath: dirname(__DIR__))
             return $perMinute > 0 ? Limit::perMinute($perMinute)->by($request->ip()) : Limit::none();
         });
     })
+    ->withCommands([KeyCommand::class])
     ->withExceptions()
     ->create();
