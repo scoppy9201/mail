@@ -91,7 +91,7 @@ jobs:
     defaults:
       run: { shell: bash }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: app, path: ommicom-mail }
 
       - name: Add portable PHP
@@ -175,11 +175,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: app, path: build/ommicom-mail }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { pattern: 'pkg-*', path: build, merge-multiple: true }
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: skill, path: build }
 
       - name: App-only archives and checksums
