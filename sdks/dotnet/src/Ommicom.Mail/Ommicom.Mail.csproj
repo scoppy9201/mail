@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PackageId>Ommicom.Mail</PackageId>
-    <Version>0.1.0</Version>
+    <Version>1.5.0</Version>
     <Description>.NET client for Ommicom Mail: render responsive, Outlook-safe email from blocks.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

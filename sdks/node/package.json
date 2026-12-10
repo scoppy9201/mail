@@ -1,17 +1,42 @@
 {
     "name": "@ommicom/mail",
-    "version": "0.1.0",
+    "version": "1.5.0",
     "description": "Node.js client for Ommicom Mail: render responsive, Outlook-safe email from blocks.",
     "license": "MIT",
     "type": "module",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",
-    "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-    "files": ["dist"],
-    "engines": { "node": ">=18" },
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        }
+    },
+    "files": [
+        "dist"
+    ],
+    "engines": {
+        "node": ">=18"
+    },
     "scripts": {
         "build": "tsc -p tsconfig.json",
         "test": "npm run build && node --test test/*.test.mjs"
     },
-    "devDependencies": { "typescript": "5.9.3" }
+    "devDependencies": {
+        "typescript": "5.9.3"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/scoppy9201/mail.git",
+        "directory": "sdks/node"
+    },
+    "homepage": "https://github.com/scoppy9201/mail/tree/main/sdks/node",
+    "keywords": [
+        "email",
+        "email-builder",
+        "mjml",
+        "outlook",
+        "newsletter",
+        "ommicom"
+    ]
 }

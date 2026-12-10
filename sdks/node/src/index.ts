@@ -61,6 +61,69 @@ export interface AuditReport {
     checks: AuditCheck[];
 }
 
+export interface Template {
+    id: string;
+    name: string;
+    category: string;
+    description: string;
+    document?: EmailDocument;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface Brand {
+    name?: string;
+    logo_url?: string;
+    company?: { name?: string; address?: string; website?: string };
+    theme?: Theme;
+}
+
+export interface SendResult {
+    transport: 'outbox' | 'smtp' | 'ses' | 'mailgun' | 'postmark';
+    message_id: string | null;
+    /** The .eml file name, for the offline outbox. */
+    file?: string;
+    to: string[];
+}
+
+export interface InboxPreview {
+    id: 'apple_mail' | 'gmail_web' | 'gmail_app' | 'outlook_windows' | 'outlook_dark' | 'iphone' | (string & {});
+    name: string;
+    engine: string;
+    width: number;
+    html: string;
+    notes: string[];
+}
+
+export type Scope = 'render' | 'templates:read' | 'templates:write' | 'send' | 'admin' | '*';
+
+export interface ApiKey {
+    id: string;
+    name: string;
+    prefix: string;
+    scopes: Scope[];
+    created_at: string;
+    last_used_at: string | null;
+}
+
+export type WebhookEvent = 'template.created' | 'template.updated' | 'template.deleted' | 'brand.updated' | 'ping';
+
+export interface Webhook {
+    id: string;
+    url: string;
+    events: (WebhookEvent | '*')[];
+    created_at: string | null;
+    /** Only in the answer to `webhooks.create()`. */
+    secret?: string;
+}
+
+export interface WebhookPayload<T = Record<string, unknown>> {
+    id: string;
+    event: WebhookEvent;
+    created_at: string;
+    data: T;
+}
+
 export interface ClientOptions {
     /** Where the Ommicom server runs. Default `http://127.0.0.1:8000`. */
     baseUrl?: string;
@@ -109,6 +172,66 @@ export class OmmicomMail {
         return this.request<AuditReport>('POST', '/audits', { ...document, ...(options.context ? { context: options.context } : {}) });
     }
 
+    /** Saved templates: list, read, create, update, duplicate, delete. Changes fire the `template.*` webhooks. */
+    readonly templates = {
+        list: (filter: { q?: string; category?: string } = {}): Promise<Template[]> => {
+            const query = new URLSearchParams(Object.entries(filter).filter(([, v]) => v) as [string, string][]).toString();
+            return this.request<{ data: Template[] }>('GET', `/templates${query ? `?${query}` : ''}`).then((r) => r.data);
+        },
+        get: (id: string): Promise<Template> => this.request<{ data: Template }>('GET', `/templates/${encodeURIComponent(id)}`).then((r) => r.data),
+        create: (template: { name: string; document: EmailDocument; category?: string; description?: string }): Promise<Template> =>
+            this.request<{ data: Template }>('POST', '/templates', template).then((r) => r.data),
+        update: (id: string, changes: Partial<{ name: string; document: EmailDocument; category: string; description: string }>): Promise<Template> =>
+            this.request<{ data: Template }>('PATCH', `/templates/${encodeURIComponent(id)}`, changes).then((r) => r.data),
+        duplicate: (id: string, name?: string): Promise<Template> =>
+            this.request<{ data: Template }>('POST', `/templates/${encodeURIComponent(id)}/duplicates`, name ? { name } : {}).then((r) => r.data),
+        delete: (id: string): Promise<void> => this.request<void>('DELETE', `/templates/${encodeURIComponent(id)}`),
+    };
+
+    /** The brand kit used by every render. */
+    readonly brand = {
+        get: (): Promise<Brand> => this.request<{ brand: Brand }>('GET', '/brand').then((r) => r.brand),
+        save: (brand: Brand): Promise<Brand> => this.request<{ brand: Brand }>('PUT', '/brand', brand).then((r) => r.brand),
+    };
+
+    /** Webhooks (needs the `admin` scope). Keep the `secret` from `create()` to check signatures. */
+    readonly webhooks = {
+        list: (): Promise<Webhook[]> => this.request<{ data: Webhook[] }>('GET', '/webhooks').then((r) => r.data),
+        create: (url: string, events: (WebhookEvent | '*')[] = ['*']): Promise<Webhook & { secret: string }> =>
+            this.request<{ data: Webhook & { secret: string } }>('POST', '/webhooks', { url, events }).then((r) => r.data),
+        delete: (id: string): Promise<void> => this.request<void>('DELETE', `/webhooks/${encodeURIComponent(id)}`),
+        test: (id: string): Promise<{ ok: boolean; status: number; error: string | null }> =>
+            this.request<{ data: { ok: boolean; status: number; error: string | null } }>('POST', `/webhooks/${encodeURIComponent(id)}/tests`).then((r) => r.data),
+    };
+
+    /** API keys (needs the `admin` scope). The key itself is only in the answer to `create()`. */
+    readonly keys = {
+        list: (): Promise<ApiKey[]> => this.request<{ data: ApiKey[] }>('GET', '/keys').then((r) => r.data),
+        create: (name: string, scopes: Scope[]): Promise<ApiKey & { key: string }> =>
+            this.request<{ data: ApiKey; key: string }>('POST', '/keys', { name, scopes }).then((r) => ({ ...r.data, key: r.key })),
+        delete: (id: string): Promise<void> => this.request<void>('DELETE', `/keys/${encodeURIComponent(id)}`),
+    };
+
+    /**
+     * Send a test email (up to 5 addresses) of a document or a saved template, for an optional recipient context.
+     * The subject gets "[Test]" in front. Without a mail transport set up, the server saves an .eml file instead.
+     */
+    send(options: { to: string | string[]; document?: EmailDocument; templateId?: string; context?: Context; subject?: string }): Promise<SendResult> {
+        const { to, document, templateId, ...rest } = options;
+
+        return this.request<{ data: SendResult }>('POST', '/sends', {
+            to: Array.isArray(to) ? to : [to],
+            ...(document ? { document } : {}),
+            ...(templateId ? { template_id: templateId } : {}),
+            ...rest,
+        }).then((r) => r.data);
+    }
+
+    /** The email as Apple Mail, Gmail, Outlook and phones show it, worked out by the server. */
+    inboxPreviews(document: EmailDocument, options: { context?: Context; clients?: string[] } = {}): Promise<InboxPreview[]> {
+        return this.request<{ data: InboxPreview[] }>('POST', '/inbox-previews', { ...document, ...options }).then((r) => r.data);
+    }
+
     /** The block types and fields the server supports. */
     schema(): Promise<Record<string, unknown>> {
         return this.request('GET', '/slots');
@@ -124,7 +247,7 @@ export class OmmicomMail {
         }
     }
 
-    private async request<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+    private async request<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<T> {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), this.timeoutMs);
         const headers: Record<string, string> = { Accept: 'application/json' };
@@ -138,6 +261,7 @@ export class OmmicomMail {
                 body: body === undefined ? undefined : JSON.stringify(body),
                 signal: controller.signal,
             });
+            if (response.status === 204) return undefined as T;
             const payload = (await response.json().catch(() => ({}))) as { message?: string; errors?: Record<string, string[]> };
             if (!response.ok) {
                 throw new OmmicomError(payload.message ?? `Request failed with status ${response.status}`, response.status, payload.errors);
@@ -163,3 +287,27 @@ export const slot = {
     divider: (data: Record<string, unknown> = {}): Slot => ({ type: 'divider', data }),
     footer: (data: Record<string, unknown>): Slot => ({ type: 'footer', data }),
 };
+
+/**
+ * Check a webhook from Ommicom: `header` is the `X-Ommicom-Signature` value, `body` the raw request body as received.
+ * Returns the parsed payload, or throws when the signature is wrong or older than `toleranceSeconds`.
+ *
+ *   const event = await verifyWebhook(process.env.OMMICOM_WEBHOOK_SECRET, req.headers['x-ommicom-signature'], rawBody);
+ */
+export async function verifyWebhook<T = Record<string, unknown>>(secret: string, header: string | null | undefined, body: string, toleranceSeconds = 300): Promise<WebhookPayload<T>> {
+    const match = /^t=(\d+),v1=([0-9a-f]{64})$/.exec(header ?? '');
+    if (!match) throw new OmmicomError('Missing or malformed X-Ommicom-Signature header.', 400);
+    if (Math.abs(Date.now() / 1000 - Number(match[1])) > toleranceSeconds) throw new OmmicomError('The webhook signature is too old.', 400);
+
+    const encoder = new TextEncoder();
+    const key = await globalThis.crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const mac = new Uint8Array(await globalThis.crypto.subtle.sign('HMAC', key, encoder.encode(`${match[1]}.${body}`)));
+    const expected = Array.from(mac, (b) => b.toString(16).padStart(2, '0')).join('');
+
+    // Constant-time comparison.
+    let diff = expected.length ^ match[2].length;
+    for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ match[2].charCodeAt(i % match[2].length);
+    if (diff !== 0) throw new OmmicomError('The webhook signature does not match.', 400);
+
+    return JSON.parse(body) as WebhookPayload<T>;
+}

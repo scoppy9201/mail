@@ -71,6 +71,53 @@ check('validation errors become OmmicomException', function () {
     }
 });
 
+check('templates, brand, send, keys and webhooks call the right endpoints', function () {
+    $seen = [];
+    $client = new Client('http://x', transport: function ($method, $url, $headers, $body) use (&$seen) {
+        $seen[] = trim($method.' '.substr($url, strlen('http://x/api/v1')).' '.($body ?? ''));
+
+        return match (true) {
+            $method === 'DELETE' => [204, ''],
+            str_ends_with($url, '/brand') => [200, json_encode(['brand' => ['theme' => ['primary_color' => '#e11d48']]])],
+            str_ends_with($url, '/keys') => [201, '{"data":{"id":"key_1"},"key":"omk_x"}'],
+            default => [200, '{"data":{"id":"t1","transport":"outbox"}}'],
+        };
+    });
+
+    $client->createTemplate('A', ['slots' => []]);
+    $client->updateTemplate('t1', ['name' => 'B']);
+    $client->deleteTemplate('t1');
+    ensure($client->saveBrand(['theme' => ['primary_color' => '#e11d48']])['theme']['primary_color'] === '#e11d48', 'brand');
+    ensure($client->send('a@b.co', templateId: 't1', context: ['contact' => ['first_name' => 'A']])['transport'] === 'outbox', 'send');
+    ensure($client->createKey('CRM', ['send'])['key'] === 'omk_x', 'key');
+    $client->createWebhook('https://crm.test/hook', ['template.updated']);
+
+    ensure($seen === [
+        'POST /templates {"name":"A","document":{"slots":[]}}',
+        'PATCH /templates/t1 {"name":"B"}',
+        'DELETE /templates/t1',
+        'PUT /brand {"theme":{"primary_color":"#e11d48"}}',
+        'POST /sends {"to":["a@b.co"],"template_id":"t1","context":{"contact":{"first_name":"A"}}}',
+        'POST /keys {"name":"CRM","scopes":["send"]}',
+        'POST /webhooks {"url":"https://crm.test/hook","events":["template.updated"]}',
+    ], 'requests: '.json_encode($seen));
+});
+
+check('verifyWebhook accepts a good signature and refuses a wrong or old one', function () {
+    $body = '{"id":"evt_1","event":"template.updated","created_at":"now","data":{"template":{"id":"t1"}}}';
+    $sign = fn (string $secret, int $t) => 't='.$t.',v1='.hash_hmac('sha256', $t.'.'.$body, $secret);
+
+    ensure(Client::verifyWebhook('s', $sign('s', time()), $body)['data']['template']['id'] === 't1', 'good');
+    foreach ([[$sign('other', time()), 'does not match'], [$sign('s', time() - 3600), 'too old'], [null, 'Missing']] as [$header, $why]) {
+        try {
+            Client::verifyWebhook('s', $header, $body);
+            throw new RuntimeException('expected an exception');
+        } catch (OmmicomException $e) {
+            ensure(str_contains($e->getMessage(), $why), $why);
+        }
+    }
+});
+
 check('health is false when the server is down', function () {
     ensure((new Client('http://127.0.0.1:1', timeout: 2))->health() === false, 'health');
 });

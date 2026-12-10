@@ -57,6 +57,80 @@ public sealed class OmmicomMailClient
     public Task<AuditReport> AuditAsync(EmailDocument document, CancellationToken cancellationToken = default) =>
         SendAsync<AuditReport>(HttpMethod.Post, "audits", document, cancellationToken);
 
+    // Templates ------------------------------------------------------------------------------------------------
+
+    /// <summary>Saved templates, newest first, without their documents.</summary>
+    public async Task<List<Template>> ListTemplatesAsync(string? query = null, CancellationToken cancellationToken = default) =>
+        (await SendAsync<DataOf<List<Template>>>(HttpMethod.Get, "templates" + (string.IsNullOrEmpty(query) ? "" : "?q=" + Uri.EscapeDataString(query)), null, cancellationToken)).Data;
+
+    public async Task<Template> GetTemplateAsync(string id, CancellationToken cancellationToken = default) =>
+        (await SendAsync<DataOf<Template>>(HttpMethod.Get, "templates/" + Uri.EscapeDataString(id), null, cancellationToken)).Data;
+
+    /// <summary>Save a template. Fires the <c>template.created</c> webhook.</summary>
+    public async Task<Template> CreateTemplateAsync(string name, EmailDocument document, string? category = null, string? description = null, CancellationToken cancellationToken = default) =>
+        (await SendAsync<DataOf<Template>>(HttpMethod.Post, "templates", new { name, document, category, description }, cancellationToken)).Data;
+
+    /// <summary>Change a template's name, category, description or document. Fires <c>template.updated</c>.</summary>
+    public async Task<Template> UpdateTemplateAsync(string id, string? name = null, EmailDocument? document = null, string? category = null, string? description = null, CancellationToken cancellationToken = default) =>
+        (await SendAsync<DataOf<Template>>(HttpMethod.Patch, "templates/" + Uri.EscapeDataString(id), new { name, document, category, description }, cancellationToken)).Data;
+
+    public Task DeleteTemplateAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync<object?>(HttpMethod.Delete, "templates/" + Uri.EscapeDataString(id), null, cancellationToken);
+
+    // Brand, sending, inbox previews -----------------------------------------------------------------------------
+
+    public async Task<Brand> GetBrandAsync(CancellationToken cancellationToken = default) =>
+        (await SendAsync<BrandOf>(HttpMethod.Get, "brand", null, cancellationToken)).Brand;
+
+    public async Task<Brand> SaveBrandAsync(Brand brand, CancellationToken cancellationToken = default) =>
+        (await SendAsync<BrandOf>(HttpMethod.Put, "brand", brand, cancellationToken)).Brand;
+
+    /// <summary>Send a test email (up to 5 addresses) of a document or a saved template, "[Test]" before the subject.</summary>
+    public async Task<SendResult> SendTestAsync(IEnumerable<string> to, EmailDocument? document = null, string? templateId = null, Dictionary<string, object>? context = null, CancellationToken cancellationToken = default) =>
+        (await SendAsync<DataOf<SendResult>>(HttpMethod.Post, "sends", new { to = to.ToList(), document, template_id = templateId, context }, cancellationToken)).Data;
+
+    /// <summary>The email as Apple Mail, Gmail, Outlook and phones show it, worked out by the server.</summary>
+    public async Task<List<InboxPreview>> InboxPreviewsAsync(EmailDocument document, CancellationToken cancellationToken = default) =>
+        (await SendAsync<DataOf<List<InboxPreview>>>(HttpMethod.Post, "inbox-previews", document, cancellationToken)).Data;
+
+    // Webhooks (admin scope) -----------------------------------------------------------------------------------
+
+    /// <summary>Register a webhook. Keep <see cref="Webhook.Secret"/>: it is only returned here.</summary>
+    public async Task<Webhook> CreateWebhookAsync(string url, IEnumerable<string>? events = null, CancellationToken cancellationToken = default) =>
+        (await SendAsync<DataOf<Webhook>>(HttpMethod.Post, "webhooks", new { url, events = (events ?? new[] { "*" }).ToList() }, cancellationToken)).Data;
+
+    public Task DeleteWebhookAsync(string id, CancellationToken cancellationToken = default) =>
+        SendAsync<object?>(HttpMethod.Delete, "webhooks/" + Uri.EscapeDataString(id), null, cancellationToken);
+
+    /// <summary>
+    /// Check a webhook from Ommicom: <paramref name="signature"/> is the <c>X-Ommicom-Signature</c> header and
+    /// <paramref name="body"/> the raw request body. Returns the payload, or throws <see cref="OmmicomException"/>.
+    /// </summary>
+    public static WebhookPayload VerifyWebhook(string secret, string? signature, string body, int toleranceSeconds = 300)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(signature ?? "", "^t=(\\d+),v1=([0-9a-f]{64})$");
+        if (!match.Success)
+        {
+            throw new OmmicomException("Missing or malformed X-Ommicom-Signature header.", 400);
+        }
+
+        if (!long.TryParse(match.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var time)
+            || Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - time) > toleranceSeconds)
+        {
+            throw new OmmicomException("The webhook signature is too old.", 400);
+        }
+
+        using var hmac = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes(secret));
+        var expected = hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(match.Groups[1].Value + "." + body));
+        var given = Convert.FromHexString(match.Groups[2].Value);
+        if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(expected, given))
+        {
+            throw new OmmicomException("The webhook signature does not match.", 400);
+        }
+
+        return JsonSerializer.Deserialize<WebhookPayload>(body, Json)!;
+    }
+
     /// <summary>True when the server answers.</summary>
     public async Task<bool> HealthAsync(CancellationToken cancellationToken = default)
     {
@@ -93,12 +167,28 @@ public sealed class OmmicomMailClient
         {
             if (!response.IsSuccessStatusCode)
             {
-                var problem = await response.Content.ReadFromJsonAsync<ErrorBody>(Json, cancellationToken).ConfigureAwait(false);
+                ErrorBody? problem = null;
+                try
+                {
+                    problem = await response.Content.ReadFromJsonAsync<ErrorBody>(Json, cancellationToken).ConfigureAwait(false);
+                }
+                catch (JsonException)
+                {
+                    // Not JSON, e.g. an HTML error page from a proxy.
+                }
                 throw new OmmicomException(problem?.Message ?? $"Request failed with status {(int)response.StatusCode}", (int)response.StatusCode, problem?.Errors);
+            }
+            if (response.StatusCode == System.Net.HttpStatusCode.NoContent)
+            {
+                return default!;
             }
             return (await response.Content.ReadFromJsonAsync<T>(Json, cancellationToken))!;
         }
     }
+
+    private sealed record DataOf<T>(T Data);
+
+    private sealed record BrandOf(Brand Brand);
 
     private sealed record ErrorBody(string? Message, Dictionary<string, string[]>? Errors);
 }
@@ -135,6 +225,25 @@ public sealed record Slot(string Type, object? Data = null, object? Visibility =
     public static Slot Divider() => new("divider", new { });
     public static Slot Footer(object data) => new("footer", data);
 }
+
+public sealed record Template(string Id, string Name, string Category, string Description, EmailDocument? Document, string CreatedAt, string UpdatedAt);
+
+public sealed class Brand
+{
+    public string? Name { get; set; }
+    public string? LogoUrl { get; set; }
+    public Dictionary<string, string>? Company { get; set; }
+    public Dictionary<string, string>? Theme { get; set; }
+}
+
+/// <summary><c>Transport</c> is outbox, smtp, ses, mailgun or postmark; <c>File</c> is the .eml name for the outbox.</summary>
+public sealed record SendResult(string Transport, string? MessageId, string? File, List<string> To);
+
+public sealed record InboxPreview(string Id, string Name, string Engine, int Width, string Html, List<string> Notes);
+
+public sealed record Webhook(string Id, string Url, List<string> Events, string? CreatedAt, string? Secret);
+
+public sealed record WebhookPayload(string Id, string Event, string CreatedAt, JsonElement Data);
 
 public sealed record RenderResult(string Html, string? Text);
 

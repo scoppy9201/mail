@@ -74,6 +74,44 @@ await Test("audit parses the report", async () =>
     Assert(report.Score == 90 && report.HtmlSizeBytes == 1200 && report.Checks[0].Id == "subject_line", "report");
 });
 
+await Test("templates, test sends and webhooks use the right endpoints and shapes", async () =>
+{
+    var handler = new FakeHandler(HttpStatusCode.OK, """{"data":{"id":"t1","name":"A","category":"Saved","description":"","document":{"slots":[]},"created_at":"x","updated_at":"x"}}""");
+    var client = new OmmicomMailClient(new HttpClient(handler));
+    var template = await client.CreateTemplateAsync("A", new EmailDocument { Slots = { Slot.Hero(new { title = "Hi" }) } });
+    Assert(template.Id == "t1" && handler.Uri!.EndsWith("/api/v1/templates"), $"create {handler.Uri}");
+    using (var json = JsonDocument.Parse(handler.Body!))
+    {
+        Assert(json.RootElement.GetProperty("document").GetProperty("slots")[0].GetProperty("type").GetString() == "hero", "document");
+    }
+
+    var send = new FakeHandler(HttpStatusCode.Accepted, """{"data":{"transport":"outbox","message_id":"m","file":"a.eml","to":["a@b.co"]}}""");
+    var result = await new OmmicomMailClient(new HttpClient(send)).SendTestAsync(new[] { "a@b.co" }, templateId: "t1");
+    Assert(result.Transport == "outbox" && result.File == "a.eml", "send result");
+    Assert(send.Body!.Contains("\"template_id\":\"t1\"") && send.Body.Contains("\"to\":[\"a@b.co\"]"), $"send body {send.Body}");
+
+    var deleted = new FakeHandler(HttpStatusCode.NoContent, "");
+    await new OmmicomMailClient(new HttpClient(deleted)).DeleteTemplateAsync("t1");
+    Assert(deleted.Uri!.EndsWith("/api/v1/templates/t1"), "delete");
+});
+
+await Test("VerifyWebhook accepts a good signature and refuses a wrong one", () =>
+{
+    var body = """{"id":"evt_1","event":"template.updated","created_at":"now","data":{"template":{"id":"t1"}}}""";
+    var t = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+    string Sign(string secret)
+    {
+        using var hmac = new System.Security.Cryptography.HMACSHA256(Encoding.UTF8.GetBytes(secret));
+        return $"t={t},v1=" + Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes($"{t}.{body}"))).ToLowerInvariant();
+    }
+
+    var payload = OmmicomMailClient.VerifyWebhook("s", Sign("s"), body);
+    Assert(payload.Event == "template.updated" && payload.Data.GetProperty("template").GetProperty("id").GetString() == "t1", "payload");
+    try { OmmicomMailClient.VerifyWebhook("s", Sign("other"), body); throw new Exception("expected an exception"); }
+    catch (OmmicomException ex) { Assert(ex.Message.Contains("does not match"), ex.Message); }
+    return Task.CompletedTask;
+});
+
 Console.WriteLine(failures == 0 ? "All tests passed." : $"{failures} test(s) failed.");
 return failures == 0 ? 0 : 1;
 
