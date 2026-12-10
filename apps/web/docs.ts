@@ -9,6 +9,7 @@ import buildingEmails from '../../docs/guide/building-emails.md';
 import slotTypes from '../../docs/guide/slot-types.md';
 import mergeTags from '../../docs/guide/merge-tags.md';
 import personalization from '../../docs/guide/personalization.md';
+import brandKit from '../../docs/guide/brand-kit.md';
 import importing from '../../docs/guide/importing.md';
 import feedBlocks from '../../docs/guide/feed-blocks.md';
 import customSlots from '../../docs/guide/custom-slots.md';
@@ -47,6 +48,7 @@ const groups: [string, [string, string, string, string][]][] = [
         ['building-emails', 'Build and compile', 'Slots in, inlined HTML out.', buildingEmails],
         ['slot-types', 'Block types', 'The 31 built-in blocks.', slotTypes],
         ['personalization', 'Personalization', 'Preview as a contact, show blocks to some, repeat for each item.', personalization],
+        ['brand-kit', 'Brand kit', 'Colours, logo and footer set once; locked blocks, dark mode, shortcuts.', brandKit],
         ['merge-tags', 'Merge tags', 'Personalise with filters and conditions.', mergeTags],
         ['importing', 'Import HTML and MJML', 'Turn existing templates into blocks.', importing],
         ['feed-blocks', 'Feed blocks', 'RSS and JSON feeds at render time.', feedBlocks],

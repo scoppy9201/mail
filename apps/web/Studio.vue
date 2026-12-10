@@ -8,6 +8,9 @@ import AuditDialog from './AuditDialog.vue';
 import { defineAsyncComponent } from 'vue';
 import { starter, useStudio } from './studio';
 
+// The editor follows the site's light or dark theme.
+const siteTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+
 // Loaded on demand: the docs, changelog and download pages are split into their own files.
 const DocsPage = defineAsyncComponent(() => import('./DocsPage.vue'));
 const ChangelogPage = defineAsyncComponent(() => import('./ChangelogPage.vue'));
@@ -36,6 +39,8 @@ const studio = props.page === 'editor' ? useStudio() : undefined;
                 schema-url="/api/v1/slots"
                 preview-url="/api/v1/previews"
                 templates-url="/api/v1/templates"
+                brand-url="/api/v1/brand"
+                :theme="siteTheme"
                 document-settings=""
             />
             <p v-else role="status" class="studio-feedback">{{ studio.sessionStatus.value }}</p>

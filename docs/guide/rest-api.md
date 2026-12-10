@@ -82,6 +82,16 @@ Body: the document, plus an optional `"options": {"text": true}`. Add `"context"
 
 Body: the document. Returns the pre-send report from `EmailPreFlightAuditor`: score, status and one entry per check (accessibility, size and Gmail clipping, links, dark mode, client support…). With a `"context"`, it also checks for merge tags that have no value for that recipient (`merge_tag_values`).
 
+## Brand kit
+
+### `GET /api/v1/brand`
+
+`200 {"brand": {"name", "logo_url", "company": {…}, "theme": {…}}}`; an empty brand when none is saved.
+
+### `PUT /api/v1/brand`
+
+Body: the brand. Saved in `apps/api/storage/app/brand.json` (set `OMMICOM_BRAND_PATH` to move it) and used by every preview, render and audit from then on. A `"brand"` key in the body of those requests overrides it for one request. See [Brand kit](/docs/brand-kit).
+
 ## Templates
 
 Saved templates are JSON files in `apps/api/storage/app/templates` (set `OMMICOM_TEMPLATES_PATH` to move them), so the API still needs no database. Back up that folder to keep them.

@@ -47,6 +47,15 @@ php artisan vendor:publish --tag=mail-builder-assets
 
 Type `{{` in any field to insert a merge tag, choose a contact in **Preview as** to see their version of the email, and use **Personalize** in a block's panel to show it to some contacts or repeat it for each item of a list. Set your own sample contacts with `editor.contacts`. See [Personalization](/docs/personalization).
 
+## Brand kit, locks, dark mode and shortcuts
+
+- `brand-url="/api/v1/brand"` keeps the brand kit on your server (`GET` and `PUT`); without it the brand stays in `localStorage` under `brand-key`. `no-brand` hides it. `editor.brand` reads or sets it, and `brand-change` fires on each change (`detail.saved` is true after saving).
+- **Lock** in a block's panel stops it from being edited, moved or deleted (`"locked": true` in the document). `lock-mode="strict"` hides Unlock.
+- `theme="dark"`, `"light"` or `"auto"` sets the editor's own look. **Light / Dark** in the toolbar previews the email in dark mode.
+- Press **?** for the keyboard shortcuts: copy, paste, duplicate, move, select and delete blocks.
+
+See [Brand kit](/docs/brand-kit).
+
 ## Templates
 
 The **Templates** tab has 37 ready-made emails in 16 categories (onboarding, newsletter, promotion, transactional, lifecycle, events, e-commerce, SaaS, education, food and drink, travel, real estate, health, non-profit, seasonal and internal), with category filters and your own saved templates. Applying one replaces the blocks; Undo brings yours back.

@@ -36,20 +36,21 @@ Follow progress in the [issues](https://github.com/scoppy9201/mail/issues). Sugg
 | One email for free and paying customers | Show a block only to contacts that match a rule |
 | Cart and order emails | Repeat a block for each item of a list |
 
+### 1.4 — "Our brand keeps drifting"
+
+| Problem | Answer |
+| --- | --- |
+| Every email has slightly different colours and footers | A brand kit set once, used by every email, template, render and audit |
+| Ready-made templates are not in our colours | They take the brand colour when applied; changing it changes the open email |
+| Someone deleted the legal footer | Lock blocks: no edit, move or delete |
+| Emails that break in dark mode | Dark preview, a dark-mode audit check, and a dark editor |
+| Too much clicking | Keyboard shortcuts and a shortcut sheet |
+
 Also on `main` since 1.2: the pre-send results dialog, one font across the editor with its own checkboxes and selects, and the new favicon.
 
 ## Next
 
 Each version lists the problem, what ships, and how we know it is done.
-
-### 1.4 — "Our brand keeps drifting"
-
-- Brand kits: colours, fonts, logo, buttons and footer saved once, applied to every template.
-- Lock blocks or whole sections so a template's structure cannot be broken by accident.
-- Dark-mode preview, dark-mode checks in the audit, and a dark theme for the editor itself.
-- Keyboard shortcuts (copy, paste, move, delete, duplicate) and a shortcut sheet.
-
-**Done when:** changing the brand colour once updates every template, and a locked footer cannot be removed.
 
 ### 1.5 — "Getting the email out of the tool is manual"
 

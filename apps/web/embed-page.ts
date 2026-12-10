@@ -13,8 +13,9 @@ const editor = document.querySelector('ommicom-mail-editor') as Editor;
 // but keeps saved templates out of reach of the host's users.
 if (params.get('templates') === 'server') {
     editor.setAttribute('templates-url', '/api/v1/templates');
+    editor.setAttribute('brand-url', '/api/v1/brand');
 }
-for (const [param, attribute] of [['device', 'initial-device'], ['tab', 'initial-tab'], ['templates-key', 'templates-key']]) {
+for (const [param, attribute] of [['device', 'initial-device'], ['tab', 'initial-tab'], ['templates-key', 'templates-key'], ['theme', 'theme']]) {
     const value = params.get(param);
     if (value) {
         editor.setAttribute(attribute, value);

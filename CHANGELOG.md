@@ -6,6 +6,25 @@ All notable changes to `ommicom/mail` are recorded here. The format follows [Kee
 
 Nothing yet.
 
+## [1.4.0] - 2026-12-10
+
+Brand kits and locked blocks: every email on brand, and the parts that must not change stay put.
+
+### Added
+
+- **Brand kit**: logo, company name, address, website, colours and font, set once in the editor (*Brand kit* in the email settings) and used by every email. Colours and font apply where an email sets none; the logo and company details fill empty header and footer fields and the `{{company.*}}` tags.
+- Ready-made templates take the brand colour in place of their accent colour, and changing the brand colour also changes the open email, in one undo step.
+- `GET` and `PUT /api/v1/brand`, kept in `storage/app/brand.json` (`OMMICOM_BRAND_PATH`). Previews, renders and audits use it; a `"brand"` key in the request overrides it. In the package: `mail-builder.brand`, or bind `ommicom.brand`; `BrandKit::applyTo()`.
+- Editor attributes `brand-url`, `brand-key`, `no-brand`, the `editor.brand` property and the `brand-change` event.
+- **Lock blocks**: a locked block cannot be edited, moved, dragged or deleted. `lock-mode="strict"` hides Unlock. Copies start unlocked.
+- **Dark mode**: a Light / Dark preview switch, a *Dark Mode* check in the pre-send audit, and a dark theme for the editor itself (`theme="dark"`, `"light"` or `"auto"`). The Ommicom app follows the site's theme.
+- **Keyboard shortcuts**: copy, paste, duplicate, select the block above or below, move, delete, and a shortcut sheet (press `?`).
+- Docs: *Brand kit*.
+
+### Fixed
+
+- The dark-mode simulator no longer swaps part of a longer colour value.
+
 ## [1.3.0] - 2026-12-10
 
 Personalization: one template, a different email for each person, checked before it goes out.
