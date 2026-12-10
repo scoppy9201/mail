@@ -78,7 +78,8 @@ jobs:
           mkdir -p ommicom-mail/runtime
           if [ "${{ matrix.php }}" = win ]; then
             curl -fsSL "$SPC/windows/spc-max/php-$PHP_WINDOWS-cli-win.zip" -o php.zip
-            unzip -q php.zip -d ommicom-mail/runtime
+            # Windows runner images do not always ship unzip; 7-Zip is always there.
+            if command -v unzip >/dev/null; then unzip -q php.zip -d ommicom-mail/runtime; else 7z x -y -bd -oommicom-mail/runtime php.zip >/dev/null; fi
           else
             curl -fsSL "$SPC/common/php-$PHP_UNIX-cli-${{ matrix.php }}.tar.gz" | tar -xz -C ommicom-mail/runtime
             chmod +x ommicom-mail/runtime/php ommicom-mail/bin/ommicom
