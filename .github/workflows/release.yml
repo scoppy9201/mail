@@ -51,7 +51,7 @@ jobs:
           chmod +x "$out/bin/ommicom"
           du -sh "$out"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: app, path: build/ommicom-mail, include-hidden-files: true }
 
       # The AI skill and JSON Schema come from the blocks this exact build serves, so they never drift from the editor.
@@ -69,7 +69,7 @@ jobs:
           (cd skills && zip -qr9 ../build/ommicom-email-skill.zip ommicom-email)
           cp skills/ommicom-email/email-document.schema.json build/email-document.schema.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: skill
           path: |
@@ -167,7 +167,7 @@ jobs:
           fi
           ls -lh "$name".*
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: 'pkg-${{ matrix.target }}', path: 'ommicom-mail-${{ matrix.target }}.*' }
 
   release:
