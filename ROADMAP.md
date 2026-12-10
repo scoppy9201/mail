@@ -27,29 +27,63 @@ Follow progress in the [issues](https://github.com/scoppy9201/mail/issues). Sugg
 | Starting from a blank page | 36 ready-made templates in 16 categories, with filters |
 | "I can't design, and I can't pay for AI" | AI tab: free through any chat app, offline with a local model, or your own key; a skill and JSON Schema for any AI |
 
+### Since 1.2 (on `main`)
+
+- Pre-send results open in a dialog with a score ring, grouped checks and counts.
+- The editor uses one font everywhere, with its own checkboxes, switches and selects; tabs stay on one line.
+- Favicon from the Ommicom mark.
+
 ## Next
+
+Each version lists the problem, what ships, and how we know it is done.
 
 ### 1.3 — "Every email I send is a little different for each person"
 
-- Merge-tag picker in every text field, with sample contacts to preview with.
-- Conditional blocks (`show if contact.plan == "pro"`) and loops over lists such as cart items.
-- Preview as a specific contact; warn about tags with no value.
+- Merge-tag picker in every text field (`{{` opens it), with sample contacts.
+- Preview as a chosen contact; warn about tags that have no value.
+- Conditional blocks (`show if contact.plan == "pro"`) and repeat blocks over lists such as cart items.
+- Fallbacks: `{{ first_name | "there" }}`.
+
+**Done when:** one template sends a correct cart email to three sample contacts with different data, and the audit flags a missing value.
 
 ### 1.4 — "Our brand keeps drifting"
 
-- Brand kits: colours, fonts, logo and footer saved once, applied to every template.
-- Lock blocks so a template's structure cannot be broken by accident.
-- Dark-mode preview and checks.
+- Brand kits: colours, fonts, logo, buttons and footer saved once, applied to every template.
+- Lock blocks or whole sections so a template's structure cannot be broken by accident.
+- Dark-mode preview, dark-mode checks in the audit, and a dark theme for the editor itself.
+- Keyboard shortcuts (copy, paste, move, delete, duplicate) and a shortcut sheet.
+
+**Done when:** changing the brand colour once updates every template, and a locked footer cannot be removed.
 
 ### 1.5 — "Getting the email out of the tool is manual"
 
 - Send a test email from the editor (SMTP, Amazon SES, Mailgun, Postmark).
+- Inbox previews across clients, rendered locally where possible.
 - Webhooks when a template is saved, so a CRM picks up the change.
 - Scoped API keys stored on the server, instead of one key in `.env`.
 - SDKs published to npm, NuGet and Packagist.
 
+**Done when:** a CRM can embed the editor, save a template, receive the webhook and send it, using only the published SDK.
+
+### 1.6 — "The AI should know our brand and our past emails"
+
+- The AI tab uses the brand kit and saved templates as context.
+- Rewrite one block (shorter, friendlier, translate) instead of the whole email.
+- Subject-line and preview-text suggestions, checked by the audit.
+- The skill and JSON Schema regenerate on every release.
+
+**Done when:** "make this friendlier" changes one block, in the brand's colours, and Undo restores it.
+
 ### 2.0 — "We work on emails as a team"
 
 - Version history with diff and restore.
-- Comments on blocks, review and approve before sending.
+- Comments on blocks; review and approve before sending.
 - Roles: who may edit, who may only fill in content.
+- Live presence: see who else is editing a template.
+
+**Done when:** two people review one template, one approves, and the history shows who changed what.
+
+## Not planned
+
+- Sending bulk campaigns or managing contact lists: Ommicom builds emails; CRMs and sending services send them.
+- A hosted cloud service: Ommicom runs on your machine or your server.
