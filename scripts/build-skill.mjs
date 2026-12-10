@@ -34,6 +34,25 @@ const documentSchema = {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: 'https://github.com/scoppy9201/mail/skills/ommicom-email/email-document.schema.json',
     title: 'Ommicom email document',
+    $defs: {
+        path: { type: 'string', pattern: '^[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)*$' },
+        visibility: {
+            type: 'object',
+            description: 'Show the block only to recipients that match.',
+            required: ['field'],
+            properties: {
+                field: { $ref: '#/$defs/path' },
+                operator: { enum: ['equals', 'not_equals', 'contains', 'in', 'greater_than', 'less_than', 'is_empty', 'is_not_empty'] },
+                value: { type: 'string' },
+            },
+        },
+        repeat: {
+            type: 'object',
+            description: 'Render the block once per item of the list at "each"; use {{item.field}} and {{loop.number}} in its fields.',
+            required: ['each'],
+            properties: { each: { $ref: '#/$defs/path' }, as: { type: 'string', pattern: '^[a-zA-Z_][a-zA-Z0-9_]*$' } },
+        },
+    },
     type: 'object',
     required: ['slots'],
     properties: {
@@ -49,6 +68,8 @@ const documentSchema = {
                     required: ['type', 'data'],
                     properties: {
                         type: { const: slot.type },
+                        visibility: { $ref: '#/$defs/visibility' },
+                        repeat: { $ref: '#/$defs/repeat' },
                         data: {
                             type: 'object',
                             properties: Object.fromEntries((slot.fields ?? []).map((f) => [f.key, jsonType(f)])),
@@ -61,7 +82,7 @@ const documentSchema = {
     },
 };
 
-const examples = ['welcome', 'flash-sale', 'order-confirmation'].map((id) => TEMPLATES.find((t) => t.id === id)).filter(Boolean);
+const examples = ['welcome', 'flash-sale', 'order-confirmation', 'cart-reminder'].map((id) => TEMPLATES.find((t) => t.id === id)).filter(Boolean);
 
 const skill = `---
 name: ommicom-email

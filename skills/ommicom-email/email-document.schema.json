@@ -2,6 +2,55 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/scoppy9201/mail/skills/ommicom-email/email-document.schema.json",
   "title": "Ommicom email document",
+  "$defs": {
+    "path": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)*$"
+    },
+    "visibility": {
+      "type": "object",
+      "description": "Show the block only to recipients that match.",
+      "required": [
+        "field"
+      ],
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/path"
+        },
+        "operator": {
+          "enum": [
+            "equals",
+            "not_equals",
+            "contains",
+            "in",
+            "greater_than",
+            "less_than",
+            "is_empty",
+            "is_not_empty"
+          ]
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "repeat": {
+      "type": "object",
+      "description": "Render the block once per item of the list at \"each\"; use {{item.field}} and {{loop.number}} in its fields.",
+      "required": [
+        "each"
+      ],
+      "properties": {
+        "each": {
+          "$ref": "#/$defs/path"
+        },
+        "as": {
+          "type": "string",
+          "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+        }
+      }
+    }
+  },
   "type": "object",
   "required": [
     "slots"
@@ -30,6 +79,12 @@
             "properties": {
               "type": {
                 "const": "header"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -81,6 +136,12 @@
             "properties": {
               "type": {
                 "const": "hero"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -147,6 +208,12 @@
               "type": {
                 "const": "body_text"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -188,6 +255,12 @@
             "properties": {
               "type": {
                 "const": "button"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -255,6 +328,12 @@
               "type": {
                 "const": "image_banner"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -303,6 +382,12 @@
             "properties": {
               "type": {
                 "const": "two_column"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -375,6 +460,12 @@
               "type": {
                 "const": "three_column"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -430,6 +521,12 @@
               "type": {
                 "const": "four_column"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -472,6 +569,12 @@
             "properties": {
               "type": {
                 "const": "asymmetric_columns"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -536,6 +639,12 @@
               "type": {
                 "const": "features"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -582,6 +691,12 @@
             "properties": {
               "type": {
                 "const": "event"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -637,6 +752,12 @@
               "type": {
                 "const": "gallery"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -689,6 +810,12 @@
             "properties": {
               "type": {
                 "const": "testimonial"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -747,6 +874,12 @@
               "type": {
                 "const": "stat_box"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -793,6 +926,12 @@
             "properties": {
               "type": {
                 "const": "social_links"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -846,6 +985,12 @@
               "type": {
                 "const": "video_card"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -895,6 +1040,12 @@
             "properties": {
               "type": {
                 "const": "pricing_grid"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -959,6 +1110,12 @@
             "properties": {
               "type": {
                 "const": "product_catalog"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -1059,6 +1216,12 @@
               "type": {
                 "const": "dynamic_feed"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -1118,6 +1281,12 @@
               "type": {
                 "const": "rss_feed"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -1173,6 +1342,12 @@
               "type": {
                 "const": "accordion"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -1215,6 +1390,12 @@
             "properties": {
               "type": {
                 "const": "order_receipt"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -1293,6 +1474,12 @@
               "type": {
                 "const": "data_table"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -1343,6 +1530,12 @@
             "properties": {
               "type": {
                 "const": "coupon_code"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -1406,6 +1599,12 @@
               "type": {
                 "const": "countdown_timer"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -1454,6 +1653,12 @@
               "type": {
                 "const": "rating_bar"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -1501,6 +1706,12 @@
               "type": {
                 "const": "app_badges"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -1546,6 +1757,12 @@
               "type": {
                 "const": "divider"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -1590,6 +1807,12 @@
             "properties": {
               "type": {
                 "const": "labeled_divider"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",
@@ -1639,6 +1862,12 @@
               "type": {
                 "const": "html"
               },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
+              },
               "data": {
                 "type": "object",
                 "properties": {
@@ -1667,6 +1896,12 @@
             "properties": {
               "type": {
                 "const": "footer"
+              },
+              "visibility": {
+                "$ref": "#/$defs/visibility"
+              },
+              "repeat": {
+                "$ref": "#/$defs/repeat"
               },
               "data": {
                 "type": "object",

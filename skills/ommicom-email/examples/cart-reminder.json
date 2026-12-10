@@ -1,0 +1,85 @@
+{
+  "subject": "{{contact.first_name | \"Hey\"}}, your cart is waiting",
+  "preview_text": "You left {{cart.total}} of good things behind.",
+  "slots": [
+    {
+      "type": "header",
+      "data": {
+        "brand_name": "{{company.name}}",
+        "tagline": "Your cart",
+        "bg_color": "#1c1917",
+        "text_color": "#ffffff"
+      }
+    },
+    {
+      "type": "body_text",
+      "data": {
+        "content": "<h2>Still thinking it over, {{contact.first_name | default: \"there\"}}?</h2><p>We saved your cart. Here is what is in it:</p>",
+        "align": "left"
+      }
+    },
+    {
+      "type": "body_text",
+      "data": {
+        "content": "<p><strong>{{loop.number}}. {{item.name}}</strong><br>Qty {{item.qty}} · {{item.price}}</p>",
+        "align": "left",
+        "padding_top": 4,
+        "padding_bottom": 4
+      },
+      "repeat": {
+        "each": "cart.items",
+        "as": "item"
+      }
+    },
+    {
+      "type": "body_text",
+      "data": {
+        "content": "<p><strong>Total: {{cart.total}}</strong></p>",
+        "align": "left"
+      }
+    },
+    {
+      "type": "body_text",
+      "data": {
+        "content": "<p>⭐ As a Pro member, shipping on this order is free.</p>",
+        "align": "left"
+      },
+      "visibility": {
+        "field": "contact.plan",
+        "operator": "equals",
+        "value": "pro"
+      }
+    },
+    {
+      "type": "body_text",
+      "data": {
+        "content": "<p>You have <strong>{{contact.points}} points</strong>: enough for 10% off at checkout.</p>",
+        "align": "left"
+      },
+      "visibility": {
+        "field": "contact.points",
+        "operator": "greater_than",
+        "value": "500"
+      }
+    },
+    {
+      "type": "button",
+      "data": {
+        "text": "Finish checking out",
+        "url": "https://example.com/cart",
+        "style": "primary",
+        "align": "center",
+        "bg_color": "#ea580c"
+      }
+    },
+    {
+      "type": "footer",
+      "data": {
+        "company_name": "{{company.name}}",
+        "address": "{{company.address}}",
+        "unsubscribe_url": "{{unsubscribe_url}}",
+        "preferences_url": "{{preferences_url}}"
+      }
+    }
+  ]
+}

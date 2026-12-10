@@ -33,7 +33,7 @@ The full contract is in [email-document.schema.json](email-document.schema.json)
 4. Subject under 60 characters, preview text under 90. No ALL CAPS, no "!!!".
 5. No remote images unless the user gives URLs.
 6. Write in the user's language. Short sentences, clear verbs.
-7. Merge tags are written {{contact.first_name | default: "there"}}, {{company.name}}, {{unsubscribe_url}}. Use them for personal details; never invent real names or addresses.
+7. Merge tags are written {{contact.first_name | "there"}} (the quoted text is the fallback), {{company.name}}, {{unsubscribe_url}}. Use them for personal details; never invent real names or addresses. A slot may also have "visibility": {"field": "contact.plan", "operator": "equals", "value": "pro"} (operators: equals, not_equals, contains, in, greater_than, less_than, is_empty, is_not_empty) to show it only to some recipients, and "repeat": {"each": "cart.items", "as": "item"} to render it once per item of a list, using {{item.name}} and {{loop.number}} in its fields. Use these only when the request needs them.
 8. Rich-text fields take simple HTML: `<p>`, `<h2>`, `<h3>`, `<strong>`, `<em>`, `<a>`, `<ul>`, `<li>`.
 
 ## When editing an existing email
@@ -51,3 +51,4 @@ Keep every block and field the user did not ask to change, and return the whole 
 - [Welcome](examples/welcome.json): Greet new sign-ups and point them to the first step.
 - [Flash sale](examples/flash-sale.json): Coupon, countdown and best sellers to drive urgent purchases.
 - [Order confirmation](examples/order-confirmation.json): Confirm a purchase with the receipt and what happens next.
+- [Cart reminder (personalized)](examples/cart-reminder.json): Lists each item in the contact's cart, with a perk only Pro members see. Try "Preview as".
