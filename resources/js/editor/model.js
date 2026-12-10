@@ -1,4 +1,4 @@
-// The editor's document model: an ordered list of slots, `{id, type, data, visibility?, repeat?}`. Every function returns a new
+// The editor's document model: an ordered list of slots, `{id, type, data, visibility?, repeat?, locked?}`. Every function returns a new
 // list and never changes its argument, so the history can keep snapshots cheaply.
 
 let counter = 0;
@@ -64,6 +64,10 @@ export function fromDocument(document) {
             next.repeat = clone(slot.repeat);
         }
 
+        if (slot.locked === true) {
+            next.locked = true;
+        }
+
         return next;
     });
 }
@@ -81,6 +85,10 @@ export function toDocument(slots, base = {}) {
 
             if (slot.repeat) {
                 out.repeat = clone(slot.repeat);
+            }
+
+            if (slot.locked === true) {
+                out.locked = true;
             }
 
             return out;
@@ -113,7 +121,12 @@ export function moveTo(slots, id, targetIndex) {
     const without = slots.filter((slot) => slot.id !== id);
     const at = Math.max(0, Math.min(targetIndex > from ? targetIndex - 1 : targetIndex, without.length));
 
-    return insertAt(without, at, slots[from]);
+    return keepsLocks(slots, insertAt(without, at, slots[from]));
+}
+
+/** A move that would shift a locked slot is refused: the original list comes back. */
+function keepsLocks(before, after) {
+    return before.every((slot, index) => !slot.locked || after[index] === slot) ? after : before;
 }
 
 /** Move one step: -1 up, +1 down. */
@@ -128,7 +141,7 @@ export function moveBy(slots, id, step) {
     const next = [...slots];
     [next[from], next[to]] = [next[to], next[from]];
 
-    return next;
+    return keepsLocks(slots, next);
 }
 
 export function removeSlot(slots, id) {
@@ -143,7 +156,9 @@ export function duplicateSlot(slots, id) {
         return { slots, copy: null };
     }
 
-    const copy = { ...clone(slots[from]), id: uid() };
+    // A copy is the user's own block: it starts unlocked.
+    const { locked, ...rest } = clone(slots[from]);
+    const copy = { ...rest, id: uid() };
 
     return { slots: insertAt(slots, from + 1, copy), copy };
 }
@@ -198,6 +213,19 @@ export function setRule(slots, id, name, rule) {
         }
 
         return next;
+    });
+}
+
+/** Lock or unlock a slot: a locked slot cannot be edited, moved or deleted in the editor. */
+export function setLocked(slots, id, locked) {
+    return slots.map((slot) => {
+        if (slot.id !== id) {
+            return slot;
+        }
+
+        const { locked: _was, ...rest } = slot;
+
+        return locked ? { ...rest, locked: true } : rest;
     });
 }
 

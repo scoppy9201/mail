@@ -69,7 +69,7 @@ function icon(paths) {
 }
 
 // ---- model.js
-// The editor's document model: an ordered list of slots, `{id, type, data, visibility?, repeat?}`. Every function returns a new
+// The editor's document model: an ordered list of slots, `{id, type, data, visibility?, repeat?, locked?}`. Every function returns a new
 // list and never changes its argument, so the history can keep snapshots cheaply.
 
 let counter = 0;
@@ -135,6 +135,10 @@ function fromDocument(document) {
             next.repeat = clone(slot.repeat);
         }
 
+        if (slot.locked === true) {
+            next.locked = true;
+        }
+
         return next;
     });
 }
@@ -152,6 +156,10 @@ function toDocument(slots, base = {}) {
 
             if (slot.repeat) {
                 out.repeat = clone(slot.repeat);
+            }
+
+            if (slot.locked === true) {
+                out.locked = true;
             }
 
             return out;
@@ -184,7 +192,12 @@ function moveTo(slots, id, targetIndex) {
     const without = slots.filter((slot) => slot.id !== id);
     const at = Math.max(0, Math.min(targetIndex > from ? targetIndex - 1 : targetIndex, without.length));
 
-    return insertAt(without, at, slots[from]);
+    return keepsLocks(slots, insertAt(without, at, slots[from]));
+}
+
+/** A move that would shift a locked slot is refused: the original list comes back. */
+function keepsLocks(before, after) {
+    return before.every((slot, index) => !slot.locked || after[index] === slot) ? after : before;
 }
 
 /** Move one step: -1 up, +1 down. */
@@ -199,7 +212,7 @@ function moveBy(slots, id, step) {
     const next = [...slots];
     [next[from], next[to]] = [next[to], next[from]];
 
-    return next;
+    return keepsLocks(slots, next);
 }
 
 function removeSlot(slots, id) {
@@ -214,7 +227,9 @@ function duplicateSlot(slots, id) {
         return { slots, copy: null };
     }
 
-    const copy = { ...clone(slots[from]), id: uid() };
+    // A copy is the user's own block: it starts unlocked.
+    const { locked, ...rest } = clone(slots[from]);
+    const copy = { ...rest, id: uid() };
 
     return { slots: insertAt(slots, from + 1, copy), copy };
 }
@@ -269,6 +284,19 @@ function setRule(slots, id, name, rule) {
         }
 
         return next;
+    });
+}
+
+/** Lock or unlock a slot: a locked slot cannot be edited, moved or deleted in the editor. */
+function setLocked(slots, id, locked) {
+    return slots.map((slot) => {
+        if (slot.id !== id) {
+            return slot;
+        }
+
+        const { locked: _was, ...rest } = slot;
+
+        return locked ? { ...rest, locked: true } : rest;
     });
 }
 
@@ -1883,11 +1911,144 @@ function describeRule(slot) {
     return parts.join(' · ');
 }
 
+// ---- brand.js
+// The brand kit: colours, font, logo and company details, saved once and applied to every email. With a `brand-url`
+// the editor keeps it on the server (`/api/v1/brand`), where renders and audits use it too; without one it keeps it in
+// this browser's localStorage and sends it with each preview.
+
+/** Fonts that every email client either has or falls back from gracefully. */
+const EMAIL_FONTS = [
+    ['', 'Default'],
+    ['Arial, Helvetica, sans-serif', 'Arial'],
+    ['Helvetica, Arial, sans-serif', 'Helvetica'],
+    ['Verdana, Geneva, sans-serif', 'Verdana'],
+    ['Tahoma, Verdana, sans-serif', 'Tahoma'],
+    ["'Trebuchet MS', Helvetica, sans-serif", 'Trebuchet MS'],
+    ['Georgia, Times, serif', 'Georgia'],
+    ["'Times New Roman', Times, serif", 'Times New Roman'],
+    ["'Courier New', Courier, monospace", 'Courier New'],
+    ['Inter, Arial, sans-serif', 'Inter (web font)'],
+];
+
+/** The brand's theme colours, in the order the panel shows them. */
+const BRAND_COLORS = [
+    ['primary_color', 'Buttons and links', '#2563eb'],
+    ['heading_color', 'Headings', '#0f172a'],
+    ['text_color', 'Text', '#334155'],
+    ['background_color', 'Page background', '#f8fafc'],
+    ['content_background_color', 'Email background', '#ffffff'],
+];
+
+const COMPANY_FIELDS = [
+    ['name', 'Company name', 'Fieldwork Coffee'],
+    ['address', 'Postal address', '12 Main Street, Springfield'],
+    ['website', 'Website', 'https://example.com'],
+];
+
+const BRAND_HEX = /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/;
+const MAX = 300;
+
+/**
+ * A clean brand kit: `{name?, theme: {…}, company: {…}, logo_url?}`, keeping only known keys with non-empty strings,
+ * hex colours and an http(s) logo. The server checks it again.
+ */
+function normalizeBrand(raw) {
+    const pick = (source, keys, check = () => true) => {
+        const out = {};
+
+        for (const key of keys) {
+            const value = source?.[key];
+
+            if ((typeof value === 'string' || typeof value === 'number') && String(value).trim() !== '' && check(key, String(value).trim())) {
+                out[key] = String(value).trim().slice(0, MAX);
+            }
+        }
+
+        return out;
+    };
+    const colour = (key, value) => !key.endsWith('_color') || BRAND_HEX.test(value);
+    const theme = pick(raw?.theme, ['primary_color', 'heading_color', 'text_color', 'background_color', 'content_background_color', 'border_color', 'font_family', 'border_radius'], colour);
+    const company = pick(raw?.company, COMPANY_FIELDS.map(([key]) => key));
+    const logo = typeof raw?.logo_url === 'string' && /^https?:\/\/\S+$/i.test(raw.logo_url.trim()) ? raw.logo_url.trim().slice(0, 2000) : null;
+    const name = typeof raw?.name === 'string' && raw.name.trim() !== '' ? raw.name.trim().slice(0, 120) : null;
+
+    return { ...(name ? { name } : {}), theme, company, ...(logo ? { logo_url: logo } : {}) };
+}
+
+function isEmptyBrand(brand) {
+    return !brand || (Object.keys(brand.theme ?? {}).length === 0 && Object.keys(brand.company ?? {}).length === 0 && !brand.logo_url);
+}
+
+function restBrand(url, headers) {
+    const call = async (method, body) => {
+        const response = await fetch(url, { method, headers: headers(), credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
+
+        if (!response.ok) {
+            const message = (await response.json().catch(() => null))?.message;
+
+            throw new Error(message ?? `The brand request failed (${response.status}).`);
+        }
+
+        return normalizeBrand((await response.json()).brand);
+    };
+
+    return { remote: true, load: () => call('GET'), save: (brand) => call('PUT', normalizeBrand(brand)) };
+}
+
+function localBrand(key = 'ommicom-mail:brand', storage = globalThis.localStorage) {
+    return {
+        remote: false,
+        async load() {
+            try {
+                return normalizeBrand(JSON.parse(storage?.getItem(key) ?? 'null'));
+            } catch {
+                return normalizeBrand(null);
+            }
+        },
+        async save(brand) {
+            const clean = normalizeBrand(brand);
+
+            storage?.setItem(key, JSON.stringify(clean));
+
+            return clean;
+        },
+    };
+}
+
+/**
+ * Slots with every colour value equal to `from` (any case) set to `to`, at any depth of their data. Used to put a
+ * template's accent colour, or the brand's previous colour, onto the brand's colour.
+ */
+function recolor(slots, from, to) {
+    if (!BRAND_HEX.test(from ?? '') || !BRAND_HEX.test(to ?? '') || from.toLowerCase() === to.toLowerCase()) {
+        return slots;
+    }
+
+    const target = from.toLowerCase();
+    const walk = (value) => {
+        if (typeof value === 'string') {
+            return value.toLowerCase() === target ? to : value;
+        }
+        if (Array.isArray(value)) {
+            return value.map(walk);
+        }
+        if (value && typeof value === 'object') {
+            return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, walk(inner)]));
+        }
+
+        return value;
+    };
+
+    // Locked blocks keep their colours.
+    return slots.map((slot) => (slot.locked ? slot : { ...slot, data: walk(slot.data) }));
+}
+
 // ---- ommicom-mail-editor.js
 // <ommicom-mail-editor>: a drag-and-drop editor for the email slots of ommicom/mail.
 //
 // It edits the slot document as data and never edits HTML: the server renders the preview with the same compiler that
 // builds the email, so what you see is what is sent. See the README for the attributes, properties and events.
+
 
 
 
@@ -1946,6 +2107,11 @@ function fetchAdapter(element) {
 
 class OmmicomMailEditor extends HTMLElement {
     #adapter = null;
+    #brand = null;
+    #brandStore = null;
+    #brandSaved = '';
+    #darkPreview = false;
+    #clipboard = null;
     #contacts = DEFAULT_CONTACTS;
     #mergeTags = DEFAULT_MERGE_TAGS;
     #previewAs = '';
@@ -1991,15 +2157,14 @@ class OmmicomMailEditor extends HTMLElement {
         this.#active = this.contains(event.target);
     };
     #onFocusin = (event) => {
-        if (this.contains(event.target)) {
-            this.#active = true;
-        }
+        // Focus moving to the host page turns the shortcuts off.
+        this.#active = this.contains(event.target);
     };
     #onResize = () => this.#syncOverlay();
     #docObserver = null;
 
     static get observedAttributes() {
-        return ['value'];
+        return ['value', 'theme'];
     }
 
     /** `{subject?, preview_text?, theme?, slots: [{type, data, visibility?}]}`: the same shape the compiler takes. */
@@ -2016,6 +2181,19 @@ class OmmicomMailEditor extends HTMLElement {
         }
 
         this.#load(document);
+    }
+
+    /** The brand kit being used: `{name?, theme, company, logo_url?}`. Setting it previews with it; it is not saved. */
+    get brand() {
+        return this.#brand;
+    }
+
+    set brand(brand) {
+        this.#brand = normalizeBrand(brand);
+
+        if (this.#ready) {
+            this.#refresh({ panel: !this.#selectedId });
+        }
     }
 
     /** Sample contacts to preview with: `[{id, label, data}]`, where `data` is the merge-tag context of one recipient. */
@@ -2065,6 +2243,12 @@ class OmmicomMailEditor extends HTMLElement {
     }
 
     attributeChangedCallback(name, _old, next) {
+        if (name === 'theme') {
+            this.#applyTheme();
+
+            return;
+        }
+
         if (name === 'value' && next) {
             try {
                 this.value = JSON.parse(next);
@@ -2125,6 +2309,10 @@ class OmmicomMailEditor extends HTMLElement {
         refs.desktop = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'true', onclick: () => this.#setDevice('desktop') }, 'Desktop');
         refs.mobile = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'false', onclick: () => this.#setDevice('mobile') }, 'Mobile');
         refs.count = h('span', { class: 'ome-count' });
+        refs.light = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'true', title: 'Preview in light mode', onclick: () => this.#setDarkPreview(false) }, '☀', h('span', { class: 'ome-button-text' }, ' Light'));
+        refs.dark = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'false', title: 'Preview as dark-mode mail apps show it', onclick: () => this.#setDarkPreview(true) }, '☾', h('span', { class: 'ome-button-text' }, ' Dark'));
+        refs.keys = h('button', { type: 'button', class: 'ome-button ome-button-icon', title: 'Keyboard shortcuts (?)', 'aria-label': 'Keyboard shortcuts', onclick: () => this.#openShortcuts() }, '⌨');
+        refs.shortcuts = h('dialog', { class: 'ome-shortcuts', 'aria-labelledby': 'ome-shortcuts-title' });
         refs.previewAs = h('select', { class: 'ome-input ome-preview-as', 'aria-label': 'Preview as', title: 'Preview the email as one of your contacts', onchange: (event) => this.#setPreviewAs(event.target.value) });
         refs.missing = h('p', { class: 'ome-missing', role: 'status', hidden: true });
         refs.picker = h('ul', { class: 'ome-picker', role: 'listbox', 'aria-label': 'Merge tags', hidden: true });
@@ -2165,8 +2353,10 @@ class OmmicomMailEditor extends HTMLElement {
             { class: 'ome' },
             h('div', { class: 'ome-bar' },
                 h('div', { class: 'ome-bar-group' }, refs.undo, refs.redo),
-                h('div', { class: 'ome-segmented', role: 'group', 'aria-label': 'Preview size' }, refs.desktop, refs.mobile),
-                h('div', { class: 'ome-bar-end' }, refs.status, refs.previewAs, refs.count),
+                h('div', { class: 'ome-bar-center' },
+                    h('div', { class: 'ome-segmented', role: 'group', 'aria-label': 'Preview size' }, refs.desktop, refs.mobile),
+                    h('div', { class: 'ome-segmented', role: 'group', 'aria-label': 'Colour scheme' }, refs.light, refs.dark)),
+                h('div', { class: 'ome-bar-end' }, refs.status, refs.previewAs, refs.count, refs.keys),
             ),
             h(
                 'div',
@@ -2177,6 +2367,7 @@ class OmmicomMailEditor extends HTMLElement {
             ),
             refs.live,
             refs.picker,
+            refs.shortcuts,
         );
 
         // The browser's own change and input events from the editor's fields stay inside it. A host's form must not take
@@ -2190,7 +2381,9 @@ class OmmicomMailEditor extends HTMLElement {
         }
 
         this.append(root);
+        refs.root = root;
         this.#built = true;
+        this.#applyTheme();
         this.#wirePicker(refs.panel);
 
         if (this.hasAttribute('name')) {
@@ -2203,6 +2396,8 @@ class OmmicomMailEditor extends HTMLElement {
             this.#docObserver?.disconnect();
 
             const root = refs.iframe.contentDocument?.documentElement;
+
+            this.#paintDarkPreview();
 
             if (root) {
                 this.#docObserver = new ResizeObserver(() => this.#syncOverlay());
@@ -2247,6 +2442,7 @@ class OmmicomMailEditor extends HTMLElement {
         this.#renderTemplates();
         this.#renderPreviewAs();
         this.#loadSaved();
+        this.#loadBrand();
 
         if (this.getAttribute('initial-device') === 'mobile') {
             this.#setDevice('mobile');
@@ -2407,7 +2603,8 @@ class OmmicomMailEditor extends HTMLElement {
 
         const template = toDocument(this.#slots, this.#base);
         const context = this.previewContext;
-        const documentData = context ? { ...template, context } : template;
+        const brand = this.#brand && (this.#brandStore?.remote || !isEmptyBrand(this.#brand)) ? { brand: this.#brand } : {};
+        const documentData = { ...template, ...(context ? { context } : {}), ...brand };
         const key = JSON.stringify(documentData);
 
         this.#showMissing(template, context);
@@ -2516,15 +2713,18 @@ class OmmicomMailEditor extends HTMLElement {
         const { toolbar } = this.#refs;
         const index = indexOfSlot(this.#slots, id);
         const label = this.#labelOf(this.#slots[index]);
+        const locked = this.#slots[index]?.locked === true;
 
         clear(toolbar);
         toolbar.append(
-            h('button', { type: 'button', class: 'ome-handle', 'aria-label': `Drag ${label} to move it. Or use the move buttons.`, title: 'Drag to move', onpointerdown: (event) => this.#startDrag(event, { kind: 'move', id, label }) }, '⠿'),
+            locked
+                ? h('span', { class: 'ome-handle ome-lock-badge', title: 'Locked: it cannot be edited, moved or deleted' }, '🔒')
+                : h('button', { type: 'button', class: 'ome-handle', 'aria-label': `Drag ${label} to move it. Or use the move buttons.`, title: 'Drag to move', onpointerdown: (event) => this.#startDrag(event, { kind: 'move', id, label }) }, '⠿'),
             h('span', { class: 'ome-slot-name' }, label),
-            h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': `Move ${label} up`, title: 'Move up', disabled: index === 0, onclick: () => this.#moveSlot(id, -1) }, '↑'),
-            h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': `Move ${label} down`, title: 'Move down', disabled: index === this.#slots.length - 1, onclick: () => this.#moveSlot(id, 1) }, '↓'),
+            h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': `Move ${label} up`, title: 'Move up', disabled: locked || index === 0, onclick: () => this.#moveSlot(id, -1) }, '↑'),
+            h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': `Move ${label} down`, title: 'Move down', disabled: locked || index === this.#slots.length - 1, onclick: () => this.#moveSlot(id, 1) }, '↓'),
             h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': `Duplicate ${label}`, title: 'Duplicate', onclick: () => this.#duplicate(id) }, '⧉'),
-            h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': `Delete ${label}`, title: 'Delete', onclick: () => this.#remove(id) }, '✕'),
+            h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': `Delete ${label}`, title: 'Delete', disabled: locked, onclick: () => this.#remove(id) }, '✕'),
         );
         toolbar.style.top = `${Math.max(rect.top - 34, 2)}px`;
         toolbar.style.left = `${Math.max(rect.left + 4, 2)}px`;
@@ -2554,7 +2754,24 @@ class OmmicomMailEditor extends HTMLElement {
         return index === -1 ? this.#slots.length : index + 1;
     }
 
+    /** A locked block refuses the change and says why. */
+    #guard(id) {
+        if (this.#slots.find((s) => s.id === id)?.locked) {
+            this.#announce('This block is locked.');
+            this.#setStatus('Locked block');
+            setTimeout(() => this.#setStatus(''), 1500);
+
+            return false;
+        }
+
+        return true;
+    }
+
     #moveSlot(id, step) {
+        if (!this.#guard(id)) {
+            return;
+        }
+
         const next = moveBy(this.#slots, id, step);
 
         if (next === this.#slots) {
@@ -2574,6 +2791,10 @@ class OmmicomMailEditor extends HTMLElement {
     }
 
     #remove(id) {
+        if (!this.#guard(id)) {
+            return;
+        }
+
         const index = indexOfSlot(this.#slots, id);
 
         if (index === -1) {
@@ -2589,10 +2810,18 @@ class OmmicomMailEditor extends HTMLElement {
     }
 
     #changeField(id, path, value) {
+        if (!this.#guard(id)) {
+            return;
+        }
+
         this.#commit(setField(this.#slots, id, path, value), { key: `${id}:${path.join('.')}` });
     }
 
     #itemAction(id, action, path, index) {
+        if (!this.#guard(id)) {
+            return;
+        }
+
         const key = path[0];
         const field = this.#schema.get(this.#slots[indexOfSlot(this.#slots, id)].type)?.fields.find((f) => f.key === key);
 
@@ -3095,15 +3324,26 @@ class OmmicomMailEditor extends HTMLElement {
     }
 
     #applyTemplate(template) {
+        // In strict lock mode the locked blocks are part of the template's frame: they cannot be replaced.
+        if (this.getAttribute('lock-mode') === 'strict' && this.#slots.some((slot) => slot.locked)) {
+            this.#announce('This email has locked blocks, so another template cannot replace it.');
+            this.#showError('This email has locked blocks, so another template cannot replace it.');
+
+            return;
+        }
+
         const { slots, ...base } = template.document;
         const filled = slots.map((slot) => {
             const slotSchema = this.#schema.get(slot.type);
 
             return { ...slot, data: { ...(slotSchema ? defaultsFor(slotSchema) : {}), ...slot.data } };
         });
+        // A library template's accent colour becomes the brand's, so every template comes out on brand.
+        const primary = this.#brand?.theme?.primary_color;
+        const branded = primary && template.colors?.[1] ? recolor(filled, template.colors[1], primary) : filled;
 
         this.#base = { ...this.#base, ...base };
-        this.#commit(fromDocument({ slots: filled }), { select: null, announce: `${template.name} template applied with ${slots.length} blocks. Undo to go back.` });
+        this.#commit(fromDocument({ slots: branded }), { select: null, announce: `${template.name} template applied with ${slots.length} blocks. Undo to go back.` });
         this.#renderPanel();
         this.#refs.stage.closest('.ome-canvas')?.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -3136,17 +3376,17 @@ class OmmicomMailEditor extends HTMLElement {
                     h(
                         'button',
                         { type: 'button', class: 'ome-structure-select', 'aria-current': selected ? 'true' : false, 'aria-label': `${label}${summary ? `: ${summary}` : ''}. Block ${index + 1} of ${this.#slots.length}.`, onclick: () => this.#select(slot.id) },
-                        h('span', { class: 'ome-structure-label' }, label),
+                        h('span', { class: 'ome-structure-label' }, slot.locked ? h('span', { class: 'ome-lock-mark', title: 'Locked' }, '🔒 ') : null, label),
                         summary ? h('span', { class: 'ome-structure-summary' }, summary) : null,
                         slot.visibility?.field || slot.repeat?.each ? h('span', { class: 'ome-structure-rule' }, describeRule(slot)) : null,
                     ),
                     h(
                         'span',
                         { class: 'ome-structure-actions' },
-                        h('button', { type: 'button', 'data-action': 'up', class: 'ome-icon-button', 'aria-label': `Move ${label} up`, disabled: index === 0, onclick: () => this.#moveSlot(slot.id, -1) }, '↑'),
-                        h('button', { type: 'button', 'data-action': 'down', class: 'ome-icon-button', 'aria-label': `Move ${label} down`, disabled: index === this.#slots.length - 1, onclick: () => this.#moveSlot(slot.id, 1) }, '↓'),
+                        h('button', { type: 'button', 'data-action': 'up', class: 'ome-icon-button', 'aria-label': `Move ${label} up`, disabled: slot.locked || index === 0, onclick: () => this.#moveSlot(slot.id, -1) }, '↑'),
+                        h('button', { type: 'button', 'data-action': 'down', class: 'ome-icon-button', 'aria-label': `Move ${label} down`, disabled: slot.locked || index === this.#slots.length - 1, onclick: () => this.#moveSlot(slot.id, 1) }, '↓'),
                         h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': `Duplicate ${label}`, onclick: () => this.#duplicate(slot.id) }, '⧉'),
-                        h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': `Delete ${label}`, onclick: () => this.#remove(slot.id) }, '✕'),
+                        h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': `Delete ${label}`, disabled: slot.locked, onclick: () => this.#remove(slot.id) }, '✕'),
                     ),
                 ),
             );
@@ -3350,7 +3590,7 @@ class OmmicomMailEditor extends HTMLElement {
         const listList = `ome-lists-${slot.id}`;
         const rule = slot.visibility ?? {};
         const repeat = slot.repeat ?? {};
-        const commitRule = (name, next) => this.#commit(setRule(this.#slots, slot.id, name, next), { key: `${slot.id}:${name}` });
+        const commitRule = (name, next) => this.#guard(slot.id) && this.#commit(setRule(this.#slots, slot.id, name, next), { key: `${slot.id}:${name}` });
         const summary = h('span', { class: 'ome-rules-summary' }, describeRule(slot));
         const refreshSummary = () => {
             const current = this.#slots.find((s) => s.id === slot.id);
@@ -3419,6 +3659,243 @@ class OmmicomMailEditor extends HTMLElement {
             h('div', { class: 'ome-field' }, h('span', { class: 'ome-label' }, 'Show this block to'), when, condition),
             h('div', { class: 'ome-field' }, h('span', { class: 'ome-label' }, 'Repeat for each item of'), h('div', { class: 'ome-rule-row' }, each, h('span', { class: 'ome-rule-word' }, 'as'), as), itemHint),
         ));
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------
+    // Brand kit, colour scheme and shortcuts
+
+    async #loadBrand() {
+        const url = this.getAttribute('brand-url');
+
+        this.#brandStore = url ? restBrand(url, headers) : localBrand(this.getAttribute('brand-key') ?? 'ommicom-mail:brand');
+
+        try {
+            const brand = await this.#brandStore.load();
+
+            // A brand set by the host before loading finished wins.
+            this.#brand ??= brand;
+            // What the server holds, so edits made while loading still show as unsaved.
+            this.#brandSaved = JSON.stringify(brand);
+        } catch (error) {
+            this.#brand ??= normalizeBrand(null);
+            this.#announce(`The brand kit could not be loaded: ${error.message}`);
+        }
+
+        if (!this.#selectedId) {
+            this.#renderPanel();
+        }
+
+        this.#scheduleRender(true);
+    }
+
+    /** "Brand kit" under the email settings: edited live, saved for every email with Save. */
+    #renderBrand(panel) {
+        if (!this.#brandStore || this.hasAttribute('no-brand')) {
+            return;
+        }
+
+        const brand = this.#brand ?? normalizeBrand(null);
+        const status = h('span', { class: 'ome-brand-status', role: 'status' });
+        const dirty = () => JSON.stringify(this.#brand) !== this.#brandSaved;
+        const save = h('button', { type: 'button', class: 'ome-button ome-brand-save', disabled: !dirty() }, this.#brandStore.remote ? 'Save brand for all emails' : 'Save brand in this browser');
+        const paint = () => {
+            save.disabled = !dirty();
+            status.textContent = dirty() ? 'Not saved' : '';
+        };
+        const update = (patch) => {
+            const current = this.#brand ?? normalizeBrand(null);
+
+            this.#brand = normalizeBrand({ ...current, ...patch, theme: { ...current.theme, ...(patch.theme ?? {}) }, company: { ...current.company, ...(patch.company ?? {}) } });
+            paint();
+            this.#scheduleRender(false);
+            this.dispatchEvent(new CustomEvent('brand-change', { detail: { brand: this.#brand, saved: false } }));
+        };
+        const text = (label, value, placeholder, onInput, type = 'text') => h('label', { class: 'ome-document-field' }, label, h('input', { class: 'ome-input', type, value: value ?? '', placeholder, autocomplete: 'off', oninput: (event) => onInput(event.currentTarget.value) }));
+        const colour = ([key, label, fallback]) => {
+            const value = brand.theme?.[key];
+            const picker = h('input', { type: 'color', class: 'ome-color', value: /^#[0-9a-f]{6}$/i.test(value ?? '') ? value : fallback, 'aria-label': `${label}: pick a colour` });
+            const clearButton = h('button', { type: 'button', class: 'ome-icon-button', title: 'Use the email’s own colour', 'aria-label': `Clear ${label}`, hidden: !value }, '×');
+
+            // Changing the brand colour also moves the open email's blocks that use the old one, in one undo step.
+            let recolorBase = null;
+            let from = value;
+            picker.addEventListener('input', () => {
+                clearButton.hidden = false;
+                if (key === 'primary_color' && from) {
+                    recolorBase ??= this.#slots;
+                    this.#commit(recolor(recolorBase, from, picker.value), { key: 'brand-primary' });
+                }
+                update({ theme: { [key]: picker.value } });
+            });
+            picker.addEventListener('change', () => {
+                recolorBase = null;
+                from = picker.value;
+            });
+            clearButton.addEventListener('click', () => {
+                clearButton.hidden = true;
+                const theme = { ...(this.#brand?.theme ?? {}) };
+                delete theme[key];
+                this.#brand = normalizeBrand({ ...this.#brand, theme });
+                paint();
+                this.#scheduleRender(false);
+            });
+
+            return h('div', { class: 'ome-brand-colour' }, picker, h('span', {}, label), clearButton);
+        };
+        const font = h('select', { class: 'ome-input', 'aria-label': 'Font', onchange: (event) => {
+            const theme = { ...(this.#brand?.theme ?? {}) };
+            if (event.currentTarget.value) {
+                theme.font_family = event.currentTarget.value;
+            } else {
+                delete theme.font_family;
+            }
+            this.#brand = normalizeBrand({ ...this.#brand, theme });
+            paint();
+            this.#scheduleRender(false);
+        } }, EMAIL_FONTS.map(([value, label]) => h('option', { value, selected: (brand.theme?.font_family ?? '') === value }, label)));
+
+        save.addEventListener('click', async () => {
+            save.disabled = true;
+            status.textContent = 'Saving…';
+
+            try {
+                this.#brand = await this.#brandStore.save(this.#brand);
+                this.#brandSaved = JSON.stringify(this.#brand);
+                status.textContent = 'Saved';
+                this.#announce('Brand kit saved.');
+                this.dispatchEvent(new CustomEvent('brand-change', { detail: { brand: this.#brand, saved: true } }));
+            } catch (error) {
+                status.textContent = error.message;
+                save.disabled = false;
+            }
+        });
+
+        panel.append(h('details', { class: 'ome-document-settings ome-brand', open: isEmptyBrand(brand) ? false : undefined },
+            h('summary', { class: 'ome-heading' }, 'Brand kit', isEmptyBrand(brand) ? null : h('span', { class: 'ome-brand-dot', style: `background:${brand.theme?.primary_color ?? '#999'}` })),
+            h('p', { class: 'ome-help' }, 'Set once, used by every email: colours and font fill in where an email sets none, the logo and company details fill empty header and footer fields, and {{company.name}} and friends read from here.'),
+            text('Logo URL', brand.logo_url, 'https://example.com/logo.png', (value) => update({ logo_url: value }), 'url'),
+            ...COMPANY_FIELDS.map(([key, label, placeholder]) => text(label, brand.company?.[key], placeholder, (value) => update({ company: { [key]: value } }))),
+            h('div', { class: 'ome-brand-colours' }, ...BRAND_COLORS.map(colour)),
+            h('label', { class: 'ome-document-field' }, 'Font', font),
+            h('div', { class: 'ome-brand-actions' }, save, status),
+        ));
+    }
+
+    #applyTheme() {
+        const root = this.#refs.root;
+
+        if (!root) {
+            return;
+        }
+
+        const theme = this.getAttribute('theme');
+
+        if (theme === 'dark' || theme === 'light' || theme === 'auto') {
+            root.dataset.theme = theme;
+        } else {
+            delete root.dataset.theme;
+        }
+    }
+
+    #setDarkPreview(dark) {
+        this.#darkPreview = dark;
+        this.#refs.light.setAttribute('aria-pressed', String(!dark));
+        this.#refs.dark.setAttribute('aria-pressed', String(dark));
+        this.#paintDarkPreview();
+        this.#announce(dark ? 'Previewing in dark mode, as mail apps that invert colours show it.' : 'Previewing in light mode.');
+    }
+
+    /**
+     * Dark mode as Outlook, Gmail's apps and Apple Mail apply it to emails without their own dark styles: colours
+     * inverted, images kept. A preview aid only; the email itself is unchanged.
+     */
+    #paintDarkPreview() {
+        const doc = this.#refs.iframe.contentDocument;
+
+        if (!doc?.head) {
+            return;
+        }
+
+        doc.getElementById('ome-dark-preview')?.remove();
+
+        if (this.#darkPreview) {
+            const style = doc.createElement('style');
+
+            style.id = 'ome-dark-preview';
+            style.textContent = 'html{filter:invert(1) hue-rotate(180deg);background:#fff}img,picture,video,[style*="background-image"]{filter:invert(1) hue-rotate(180deg)}';
+            doc.head.append(style);
+        }
+    }
+
+    #openShortcuts() {
+        const dialog = this.#refs.shortcuts;
+        const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl';
+        const rows = [
+            [`${mod} Z`, 'Undo'], [`${mod} Shift Z`, 'Redo'],
+            [`${mod} C`, 'Copy the selected block'], [`${mod} V`, 'Paste after the selected block'],
+            [`${mod} D`, 'Duplicate the selected block'], ['Delete', 'Delete the selected block'],
+            ['↑ ↓', 'Select the block above or below'], ['Alt ↑ ↓', 'Move the selected block'],
+            ['Esc', 'Back to the email settings'], ['{{', 'In a text field: insert a merge tag'], ['?', 'This list'],
+        ];
+
+        clear(dialog);
+        dialog.append(
+            h('h2', { id: 'ome-shortcuts-title' }, 'Keyboard shortcuts'),
+            h('dl', {}, ...rows.flatMap(([keys, what]) => [h('dt', {}, ...keys.split(' ').map((k) => h('kbd', {}, k))), h('dd', {}, what)])),
+            h('button', { type: 'button', class: 'ome-button', onclick: () => dialog.close() }, 'Close'),
+        );
+        dialog.showModal?.();
+    }
+
+    #copySlot(id) {
+        const slot = this.#slots.find((s) => s.id === id);
+
+        if (!slot) {
+            return;
+        }
+
+        const [copy] = toDocument([slot]).slots;
+
+        delete copy.locked;
+        this.#clipboard = copy;
+        navigator.clipboard?.writeText(JSON.stringify({ format: 'ommicom-slot', slot: copy })).catch(() => {});
+        this.#announce(`${this.#labelOf(slot)} copied.`);
+    }
+
+    async #pasteSlot() {
+        let slot = this.#clipboard;
+
+        if (!slot) {
+            try {
+                const parsed = JSON.parse(await navigator.clipboard.readText());
+
+                slot = parsed?.format === 'ommicom-slot' ? parsed.slot : null;
+            } catch {
+                slot = null;
+            }
+        }
+
+        if (!slot || !this.#schema.has(slot.type) && !this.#labels[slot.type]) {
+            this.#announce('Nothing to paste: copy a block first.');
+
+            return;
+        }
+
+        const [fresh] = fromDocument({ slots: [slot] });
+        const at = this.#selectedId ? indexOfSlot(this.#slots, this.#selectedId) + 1 : this.#slots.length;
+        const next = insertAt(this.#slots, at, fresh);
+
+        this.#commit(next, { select: fresh.id, announce: `Pasted at position ${at + 1} of ${next.length}.` });
+    }
+
+    #selectStep(step) {
+        const index = indexOfSlot(this.#slots, this.#selectedId);
+        const next = this.#slots[Math.max(0, Math.min(this.#slots.length - 1, (index === -1 ? (step > 0 ? -1 : this.#slots.length) : index) + step))];
+
+        if (next) {
+            this.#select(next.id);
+            this.#announce(`${this.#labelOf(next)}, block ${indexOfSlot(this.#slots, next.id) + 1} of ${this.#slots.length}.`);
+        }
     }
 
     #renderEmailSettings(panel) {
@@ -3543,6 +4020,7 @@ class OmmicomMailEditor extends HTMLElement {
 
         if (!slot) {
             this.#renderEmailSettings(panel);
+            this.#renderBrand(panel);
 
             if (this.hasAttribute('document-settings')) {
                 this.#renderDocumentSettings(panel);
@@ -3563,7 +4041,22 @@ class OmmicomMailEditor extends HTMLElement {
 
         const slotSchema = this.#schema.get(slot.type);
 
-        panel.append(h('h2', { class: 'ome-heading' }, this.#labelOf(slot)));
+        const strict = this.getAttribute('lock-mode') === 'strict';
+        const lockButton = strict ? null : h('button', {
+            type: 'button',
+            class: `ome-lock-toggle${slot.locked ? ' is-locked' : ''}`,
+            'aria-pressed': slot.locked ? 'true' : 'false',
+            title: slot.locked ? 'Unlock so it can be edited, moved and deleted' : 'Lock so it cannot be edited, moved or deleted by accident',
+            onclick: () => this.#commit(setLocked(this.#slots, slot.id, !slot.locked), { announce: slot.locked ? 'Block unlocked.' : 'Block locked.' }),
+        }, slot.locked ? '🔒 Locked' : '🔓 Lock');
+
+        panel.append(h('div', { class: 'ome-panel-head' }, h('h2', { class: 'ome-heading' }, this.#labelOf(slot)), lockButton));
+
+        if (slot.locked) {
+            panel.append(h('p', { class: 'ome-locked-note' }, strict
+                ? 'This block is locked by the template. You can duplicate it, but not change, move or delete it.'
+                : 'Locked: its content, position and rules are protected. Unlock it to make changes.'));
+        }
 
         if (!slotSchema) {
             panel.append(h('p', { class: 'ome-help' }, 'This kind of block cannot be edited here yet. You can still move, duplicate and delete it, and its content is kept as it is.'));
@@ -3580,15 +4073,19 @@ class OmmicomMailEditor extends HTMLElement {
             onItem: (action, path, index) => this.#itemAction(slot.id, action, path, index),
         });
 
-        panel.append(...slotSchema.fields.filter((f) => !f.advanced).map((f) => renderField(options(f))));
+        // A disabled fieldset turns off every control inside it: a locked block shows its content, read-only.
+        const body = h('fieldset', { class: 'ome-fields', disabled: slot.locked === true });
+
+        body.append(...slotSchema.fields.filter((f) => !f.advanced).map((f) => renderField(options(f))));
 
         const advanced = slotSchema.fields.filter((f) => f.advanced);
 
         if (advanced.length > 0) {
-            panel.append(h('details', { class: 'ome-advanced' }, h('summary', {}, 'Style options'), ...advanced.map((f) => renderField(options(f)))));
+            body.append(h('details', { class: 'ome-advanced' }, h('summary', {}, 'Style options'), ...advanced.map((f) => renderField(options(f)))));
         }
 
-        this.#renderRules(panel, slot);
+        this.#renderRules(body, slot);
+        panel.append(body);
     }
 
     // ---------------------------------------------------------------------------------------------------------------
@@ -3604,7 +4101,7 @@ class OmmicomMailEditor extends HTMLElement {
 
         const slot = this.#slots.find((s) => s.id === id);
 
-        this.#startDrag(event, { kind: 'move', id, label: this.#labelOf(slot), selectOnClick: true });
+        this.#startDrag(event, { kind: 'move', id, label: this.#labelOf(slot), selectOnClick: true, locked: slot?.locked === true });
     }
 
     #startDrag(event, payload) {
@@ -3645,7 +4142,8 @@ class OmmicomMailEditor extends HTMLElement {
         }
 
         if (!drag.active) {
-            if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD_PX) {
+            // A locked block can be clicked to select it, never dragged.
+            if (drag.locked || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_THRESHOLD_PX) {
                 return;
             }
 
@@ -3764,17 +4262,59 @@ class OmmicomMailEditor extends HTMLElement {
             return;
         }
 
-        if (typing || this.#selectedId === null) {
+        if (typing) {
             return;
         }
 
-        if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+        if (event.key === '?' && !mod) {
+            event.preventDefault();
+            this.#openShortcuts();
+
+            return;
+        }
+
+        if (mod && event.key.toLowerCase() === 'v') {
+            event.preventDefault();
+            this.#pasteSlot();
+
+            return;
+        }
+
+        if (this.#selectedId === null) {
+            if (!event.altKey && !mod && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && this.#slots.length > 0) {
+                event.preventDefault();
+                this.#selectStep(event.key === 'ArrowDown' ? 1 : -1);
+            }
+
+            return;
+        }
+
+        if (mod && event.key.toLowerCase() === 'c' && !this.#hasTextSelection()) {
+            event.preventDefault();
+            this.#copySlot(this.#selectedId);
+        } else if (mod && event.key.toLowerCase() === 'd') {
+            event.preventDefault();
+            this.#duplicate(this.#selectedId);
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            this.#select(null, { focus: true });
+        } else if (!event.altKey && !mod && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+            event.preventDefault();
+            this.#selectStep(event.key === 'ArrowDown' ? 1 : -1);
+        } else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
             event.preventDefault();
             this.#moveSlot(this.#selectedId, event.key === 'ArrowUp' ? -1 : 1);
         } else if (event.key === 'Delete' || event.key === 'Backspace') {
             event.preventDefault();
             this.#remove(this.#selectedId);
         }
+    }
+
+    /** Text selected inside the editor: Ctrl/⌘+C then copies that text, not the block. */
+    #hasTextSelection() {
+        const selection = window.getSelection();
+
+        return Boolean(selection && !selection.isCollapsed && selection.toString() !== '' && this.contains(selection.anchorNode));
     }
 
     #announce(message) {

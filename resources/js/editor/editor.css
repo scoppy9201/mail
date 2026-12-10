@@ -1432,3 +1432,255 @@ ommicom-mail-editor.is-dragging .ome {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* Dark theme for the editor itself: theme="dark", or theme="auto" to follow the system. The email preview keeps its
+   own colours; use the Light / Dark switch to preview the email in dark mode. */
+
+.ome[data-theme='dark'] {
+    --ome-ink: #e9eee3;
+    --ome-muted: #a3ab9b;
+    --ome-faint: #737b6c;
+    --ome-line: #2a3126;
+    --ome-line-strong: #3a4335;
+    --ome-surface: #151a12;
+    --ome-subtle: #1c2318;
+    --ome-canvas: #0f130d;
+    --ome-accent: #7cc04a;
+    --ome-accent-strong: #9bd66d;
+    --ome-accent-soft: #223019;
+    --ome-accent-ring: rgba(124, 192, 74, 0.35);
+    --ome-dark: #050704;
+    --ome-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    .ome[data-theme='auto'] {
+        --ome-ink: #e9eee3;
+        --ome-muted: #a3ab9b;
+        --ome-faint: #737b6c;
+        --ome-line: #2a3126;
+        --ome-line-strong: #3a4335;
+        --ome-surface: #151a12;
+        --ome-subtle: #1c2318;
+        --ome-canvas: #0f130d;
+        --ome-accent: #7cc04a;
+        --ome-accent-strong: #9bd66d;
+        --ome-accent-soft: #223019;
+        --ome-accent-ring: rgba(124, 192, 74, 0.35);
+        --ome-dark: #050704;
+        --ome-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+
+        color-scheme: dark;
+    }
+}
+
+.ome[data-theme='dark'] .ome-empty,
+.ome[data-theme='dark'] .ome-missing {
+    background: var(--ome-subtle);
+}
+
+.ome[data-theme='dark'] .ome-missing {
+    border-color: #6b5313;
+    color: #f3d58a;
+}
+
+.ome[data-theme='dark'] .ome-canvas {
+    background-color: var(--ome-canvas);
+}
+
+/* Toolbar groups */
+
+.ome-bar-center {
+    display: flex;
+    gap: 8px;
+    margin-inline: auto;
+}
+
+.ome-bar-center .ome-segmented {
+    margin-inline: 0;
+}
+
+/* Locked blocks */
+
+.ome-panel-head {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+}
+
+.ome-lock-toggle {
+    background: var(--ome-subtle);
+    border: 1px solid var(--ome-line);
+    border-radius: 99px;
+    color: var(--ome-muted);
+    cursor: pointer;
+    flex: none;
+    font: inherit;
+    font-size: 11px;
+    padding: 3px 10px;
+}
+
+.ome-lock-toggle:hover {
+    border-color: var(--ome-accent);
+    color: var(--ome-ink);
+}
+
+.ome-lock-toggle.is-locked {
+    background: var(--ome-accent-soft);
+    border-color: var(--ome-accent);
+    color: var(--ome-accent-strong);
+}
+
+.ome-locked-note {
+    background: var(--ome-subtle);
+    border-left: 3px solid var(--ome-accent);
+    border-radius: 6px;
+    color: var(--ome-muted);
+    font-size: 12px;
+    margin: 0 0 10px;
+    padding: 8px 10px;
+}
+
+.ome-fields {
+    border: 0;
+    margin: 0;
+    min-width: 0;
+    padding: 0;
+}
+
+.ome-fields:disabled .ome-input,
+.ome-fields:disabled .ome-color {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+.ome-lock-badge {
+    cursor: default;
+}
+
+.ome-lock-mark {
+    font-size: 10px;
+}
+
+/* Brand kit */
+
+.ome-brand > summary {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    gap: 8px;
+    list-style: none;
+}
+
+.ome-brand > summary::after {
+    color: var(--ome-muted);
+    content: '▸';
+    margin-left: auto;
+}
+
+.ome-brand[open] > summary::after {
+    content: '▾';
+}
+
+.ome-brand-dot {
+    border: 1px solid var(--ome-line-strong);
+    border-radius: 50%;
+    height: 10px;
+    width: 10px;
+}
+
+.ome-brand-colours {
+    display: grid;
+    gap: 6px;
+    margin: 4px 12px 8px;
+}
+
+.ome-brand-colour {
+    align-items: center;
+    display: grid;
+    font-size: 12px;
+    gap: 8px;
+    grid-template-columns: 28px 1fr auto;
+}
+
+.ome-brand-colour .ome-color {
+    height: 24px;
+    width: 28px;
+}
+
+.ome-brand-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 12px 12px;
+}
+
+.ome-brand-save {
+    background: var(--ome-accent);
+    border-color: var(--ome-accent);
+    color: #fff;
+}
+
+.ome-brand-save:disabled {
+    background: var(--ome-subtle);
+    border-color: var(--ome-line);
+    color: var(--ome-muted);
+}
+
+.ome-brand-status {
+    color: var(--ome-muted);
+    font-size: 11px;
+}
+
+/* Keyboard shortcuts sheet */
+
+.ome-shortcuts {
+    background: var(--ome-surface);
+    border: 1px solid var(--ome-line);
+    border-radius: 14px;
+    box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.45);
+    color: var(--ome-ink);
+    font: inherit;
+    max-width: min(440px, calc(100vw - 32px));
+    padding: 20px 22px;
+}
+
+.ome-shortcuts::backdrop {
+    background: rgba(13, 15, 12, 0.45);
+}
+
+.ome-shortcuts h2 {
+    font-size: 15px;
+    margin: 0 0 12px;
+}
+
+.ome-shortcuts dl {
+    display: grid;
+    gap: 8px 16px;
+    grid-template-columns: max-content 1fr;
+    margin: 0 0 16px;
+}
+
+.ome-shortcuts dt {
+    display: flex;
+    gap: 4px;
+}
+
+.ome-shortcuts dd {
+    color: var(--ome-muted);
+    margin: 0;
+}
+
+.ome-shortcuts kbd {
+    background: var(--ome-subtle);
+    border: 1px solid var(--ome-line-strong);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    font: inherit;
+    font-size: 11px;
+    padding: 1px 6px;
+}
