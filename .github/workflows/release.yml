@@ -54,6 +54,28 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: app, path: build/ommicom-mail, include-hidden-files: true }
 
+      # The AI skill and JSON Schema come from the blocks this exact build serves, so they never drift from the editor.
+      - name: Regenerate the AI skill
+        run: |
+          set -e
+          cd build/ommicom-mail
+          PORT=8124 ./bin/ommicom > ../skill-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8124/api/v1/health && break; sleep 1; done
+          curl -fs http://127.0.0.1:8124/api/v1/health || { cat ../skill-server.log; exit 1; }
+          cd ../..
+          node scripts/build-skill.mjs http://127.0.0.1:8124
+          pkill -f "127.0.0.1:8124" || true
+          git diff --stat skills || true
+          (cd skills && zip -qr9 ../build/ommicom-email-skill.zip ommicom-email)
+          cp skills/ommicom-email/email-document.schema.json build/email-document.schema.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skill
+          path: |
+            build/ommicom-email-skill.zip
+            build/email-document.schema.json
+
   package:
     needs: app
     strategy:
@@ -157,6 +179,8 @@ jobs:
         with: { name: app, path: build/ommicom-mail }
       - uses: actions/download-artifact@v4
         with: { pattern: 'pkg-*', path: build, merge-multiple: true }
+      - uses: actions/download-artifact@v4
+        with: { name: skill, path: build }
 
       - name: App-only archives and checksums
         working-directory: build
@@ -164,7 +188,7 @@ jobs:
           chmod +x ommicom-mail/bin/ommicom
           zip -qr9 ommicom-mail.zip ommicom-mail
           tar -czf ommicom-mail.tar.gz ommicom-mail
-          sha256sum ommicom-mail*.zip ommicom-mail*.tar.gz > SHA256SUMS
+          sha256sum ommicom-mail*.zip ommicom-mail*.tar.gz ommicom-email-skill.zip email-document.schema.json > SHA256SUMS
           ls -lh
 
       - name: Release notes from CHANGELOG.md
@@ -192,6 +216,8 @@ jobs:
           | Linux x86_64 | `ommicom-mail-linux-x86_64.tar.gz` | `ommicom-mail.tar.gz` |
           | Linux ARM64 | `ommicom-mail-linux-arm64.tar.gz` | `ommicom-mail.tar.gz` |
 
+          AI skill for Claude, ChatGPT or any model: `ommicom-email-skill.zip` and `email-document.schema.json`, regenerated from this build's blocks.
+
           Everything runs on your machine with no internet connection. Check downloads against `SHA256SUMS`.
           EOF
           cat build/NOTES.md
@@ -204,4 +230,6 @@ jobs:
           files: |
             build/ommicom-mail*.zip
             build/ommicom-mail*.tar.gz
+            build/ommicom-email-skill.zip
+            build/email-document.schema.json
             build/SHA256SUMS

@@ -6,6 +6,21 @@ All notable changes to `ommicom/mail` are recorded here. The format follows [Kee
 
 Nothing yet.
 
+## [1.6.0] - 2026-12-10
+
+The AI knows your brand and your past emails, and can change one block instead of the whole email.
+
+### Added
+
+- **Rewrite one block**: in the AI tab choose *The selected block*, then **Shorter**, **Friendlier**, **More formal**, **Translate** or your own request. Only the block's text changes; colours, links, images and list lengths are kept, locked blocks are refused, and Undo restores it in one step.
+- **Subject line ideas**: five subject lines with preview text, each checked like the pre-send audit's subject check (length, spam words, repeated punctuation, ALL-CAPS). Click one to use it.
+- **Brand-aware prompts**: every AI prompt includes the brand kit (company, colours, font) and the names and subjects of up to eight saved templates.
+- Each release attaches the AI skill (`ommicom-email-skill.zip`) and `email-document.schema.json`, regenerated from that build's blocks.
+
+### Changed
+
+- The skill in `skills/ommicom-email` is regenerated: the cart reminder example matches the current template.
+
 ## [1.5.0] - 2026-12-10
 
 From the editor to the inbox: test sends, inbox previews, webhooks and scoped keys, so a CRM can do the whole loop with the SDK.
@@ -196,7 +211,10 @@ Requires PHP 8.3+ and Laravel 12 or 13.
 - Feed blocks fetch only public addresses. They do not follow redirects, they time out, and they ignore responses over 1 MB.
 - The editor preview runs in a sandboxed iframe and is never sent as an email.
 
-[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/scoppy9201/mail/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/scoppy9201/mail/compare/v1.5.0...v1.6.0
+[1.5.0]: https://github.com/scoppy9201/mail/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/scoppy9201/mail/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/scoppy9201/mail/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/scoppy9201/mail/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/scoppy9201/mail/compare/v1.0.1...v1.1.0

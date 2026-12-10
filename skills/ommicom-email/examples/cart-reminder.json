@@ -1,6 +1,6 @@
 {
   "subject": "{{contact.first_name | \"Hey\"}}, your cart is waiting",
-  "preview_text": "You left {{cart.total}} of good things behind.",
+  "preview_text": "You left {{cart.total | \"a few\"}} good things behind.",
   "slots": [
     {
       "type": "header",
@@ -36,6 +36,10 @@
       "data": {
         "content": "<p><strong>Total: {{cart.total}}</strong></p>",
         "align": "left"
+      },
+      "visibility": {
+        "field": "cart.items",
+        "operator": "is_not_empty"
       }
     },
     {

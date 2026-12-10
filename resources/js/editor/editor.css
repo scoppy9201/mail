@@ -1212,6 +1212,29 @@ ommicom-mail-editor.is-dragging .ome {
 .ome-ai-status[data-tone='error'] { color: #b42318; }
 .ome-ai-status[data-tone='ok'] { color: var(--ome-accent); }
 
+.ome-ai-block { display: grid; gap: 6px; margin: 6px 0; }
+.ome-ai-block[hidden], .ome-ai-check[hidden] { display: none; }
+.ome-ai-block-info { margin: 0; font-weight: 600; }
+.ome-ai-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.ome-ai-suggestions { display: grid; gap: 6px; margin-top: 8px; }
+.ome-ai-suggestions:empty { display: none; }
+.ome-ai-suggestion {
+    background: var(--ome-surface, #fff);
+    border: 1px solid var(--ome-line);
+    border-radius: 6px;
+    color: inherit;
+    cursor: pointer;
+    display: grid;
+    font: inherit;
+    gap: 2px;
+    padding: 6px 8px;
+    text-align: left;
+}
+.ome-ai-suggestion:hover, .ome-ai-suggestion:focus-visible { border-color: var(--ome-accent); }
+.ome-ai-suggestion span { color: var(--ome-muted); font-size: 12px; }
+.ome-ai-suggestion small { font-size: 11px; color: var(--ome-accent); }
+.ome-ai-suggestion[data-ok='false'] small { color: #b54708; }
+
 /* Every control uses the editor's font, never the browser's. */
 .ome button,
 .ome input,
@@ -1764,3 +1787,5 @@ ommicom-mail-editor.is-dragging .ome {
     margin: 0;
     padding: 8px 12px 10px 26px;
 }
+
+.ome-link-btn { background: none; border: 0; color: var(--ome-accent); cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }

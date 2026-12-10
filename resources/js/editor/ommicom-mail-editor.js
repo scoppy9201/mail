@@ -9,7 +9,7 @@ import { FALLBACK_ICON, ICONS } from './icons.js';
 import { History } from './history.js';
 import { TEMPLATE_CATEGORIES, TEMPLATES } from './templates.js';
 import { fromImport, localStore, restStore, toExport } from './template-store.js';
-import { AI_PROVIDERS, cleanDocument, copyPrompt, extractJson, generate, systemPrompt, userPrompt } from './ai.js';
+import { AI_PROVIDERS, BLOCK_ACTIONS, blockSystemPrompt, blockUserPrompt, cleanBlockData, cleanDocument, cleanSuggestions, extractJson, generate, subjectSystemPrompt, subjectUserPrompt, systemPrompt, userPrompt } from './ai.js';
 import { BRAND_COLORS, COMPANY_FIELDS, EMAIL_FONTS, isEmptyBrand, localBrand, normalizeBrand, recolor, restBrand } from './brand.js';
 import { DEFAULT_CONTACTS, DEFAULT_MERGE_TAGS, OPERATORS, describeRule, findTrigger, insertTag, isPath, itemKeys, knownPaths, missingTags, suggestions } from './personalize.js';
 import {
@@ -106,6 +106,8 @@ export class OmmicomMailEditor extends HTMLElement {
     #templateQuery = '';
     #templateCategory = '';
     #aiAbort = null;
+    #aiSavedLoaded = null;
+    #aiSync = null;
     #templateForm = null;
     #schema = new Map();
     #groups = [];
@@ -1223,6 +1225,16 @@ export class OmmicomMailEditor extends HTMLElement {
         }
     }
 
+    /** Brand kit and saved emails for the AI's context. The saved list is loaded once if the Templates tab has not. */
+    async #aiContext() {
+        this.#aiSavedLoaded ??= this.#saved.length ? Promise.resolve() : this.#store().list()
+            .then((list) => { if (!this.#saved.length) this.#saved = list; })
+            .catch(() => { /* no store: no past emails */ });
+        await this.#aiSavedLoaded;
+
+        return { brand: this.#brand && !isEmptyBrand(this.#brand) ? this.#brand : null, saved: this.#saved };
+    }
+
     #renderAi() {
         const pane = this.#refs.aiPane;
         const settings = this.#aiSettings();
@@ -1230,12 +1242,115 @@ export class OmmicomMailEditor extends HTMLElement {
         const status = h('p', { class: 'ome-help ome-ai-status', role: 'status' });
         const say = (text, tone = '') => { status.textContent = text; status.dataset.tone = tone; };
 
+        // What the AI works on: the whole email, the selected block, or the subject line.
+        const target = h('select', { class: 'ome-input', 'aria-label': 'What should the AI change?' },
+            h('option', { value: 'email' }, 'The whole email'),
+            h('option', { value: 'block' }, 'The selected block'),
+            h('option', { value: 'subject' }, 'Subject line ideas'));
         const request = h('textarea', { class: 'ome-input ome-ai-request', rows: '4', 'aria-label': 'What should the email say?', placeholder: 'e.g. Black Friday sale for a coffee shop: 30% off beans, ends Sunday, friendly tone' });
         const editCurrent = h('input', { type: 'checkbox', checked: this.#slots.length > 0 });
+        const editLabel = h('label', { class: 'ome-ai-check' }, editCurrent, ' Change the current email instead of starting over');
         const current = () => (editCurrent.checked ? this.value : null);
-        const applyText = (text) => {
-            const { document, dropped } = cleanDocument(extractJson(text), new Set(this.#schema.keys()));
+        const language = h('input', { class: 'ome-input ome-ai-language', 'aria-label': 'Translate into', placeholder: 'Language', value: settings.language ?? 'English' });
+        const blockInfo = h('p', { class: 'ome-help ome-ai-block-info' });
+        const suggestions = h('div', { class: 'ome-ai-suggestions', role: 'list' });
+        let pending = null;
 
+        const selectedSlot = () => this.#slots.find((s) => s.id === this.#selectedId) ?? null;
+        const ask = (text) => { request.value = text; request.focus(); };
+        const blockActions = h('div', { class: 'ome-ai-actions' }, BLOCK_ACTIONS.map((action) => h('button', {
+            type: 'button',
+            class: 'ome-template-btn',
+            onclick: () => { ask(action.request.replace('{language}', language.value.trim() || 'English')); say('Now press Copy prompt (any chat app) or Write with AI.'); },
+        }, action.label)));
+        const blockBox = h('div', { class: 'ome-ai-block' }, blockInfo, blockActions, h('label', { class: 'ome-ai-field' }, 'Translate into', language));
+
+        const syncTarget = () => {
+            const mode = target.value;
+            const slot = selectedSlot();
+            blockBox.hidden = mode !== 'block';
+            editLabel.hidden = mode !== 'email';
+            request.placeholder = mode === 'block' ? 'e.g. Mention free shipping over $50' : mode === 'subject' ? 'Optional: e.g. playful, mention the date' : 'e.g. Black Friday sale for a coffee shop: 30% off beans, ends Sunday, friendly tone';
+            blockInfo.textContent = slot ? `Block: ${this.#labelOf(slot)}${slot.locked ? ' (locked)' : ''}` : 'Select a block in the email first.';
+            if (mode !== 'subject') suggestions.replaceChildren();
+        };
+        // A copied prompt is answered for the target it was copied for; changing the target forgets it.
+        target.addEventListener('change', () => { pending = null; });
+        this.#aiSync = syncTarget;
+
+        /** Builds the two prompts and remembers what the answer will be applied to. */
+        const prompts = async () => {
+            const mode = target.value;
+            const text = request.value.trim();
+            const context = await this.#aiContext();
+
+            if (mode === 'block') {
+                const slot = selectedSlot();
+                if (!slot) throw new Error('Select a block in the email first.');
+                if (slot.locked) throw new Error('This block is locked.');
+                if (!this.#schema.has(slot.type)) throw new Error('This block type is not available to the AI.');
+                if (!text) throw new Error('Say how to change the block, or pick Shorter, Friendlier…');
+                pending = { mode, id: slot.id };
+
+                return [blockSystemPrompt(this.#schema.get(slot.type), context), blockUserPrompt(text, slot)];
+            }
+            if (mode === 'subject') {
+                if (!this.#slots.length) throw new Error('Add some blocks first: ideas come from the email copy.');
+                pending = { mode };
+
+                return [subjectSystemPrompt(context), subjectUserPrompt(this.value, text)];
+            }
+            if (!text) throw new Error('Describe the email first.');
+            pending = { mode };
+
+            return [systemPrompt(schemas(), context), userPrompt(text, current())];
+        };
+
+        const applyText = (text) => {
+            const { mode, id } = pending?.mode === target.value ? pending : { mode: target.value, id: this.#selectedId };
+            const json = extractJson(text);
+
+            if (mode === 'block') {
+                const slot = this.#slots.find((s) => s.id === id);
+                if (!slot) throw new Error('That block is no longer in the email.');
+                if (!this.#guard(slot.id)) throw new Error('This block is locked.');
+                if (!this.#schema.has(slot.type)) throw new Error('This block type is not available to the AI.');
+                const { data, changed } = cleanBlockData(json, this.#schema.get(slot.type), slot.data);
+                if (!changed.length) { say('The answer did not change any text in this block.', 'error'); return; }
+                this.#commit(this.#slots.map((s) => (s.id === slot.id ? { ...s, data } : s)), { select: slot.id, announce: `${this.#labelOf(slot)} rewritten.` });
+                say(`Rewrote ${this.#labelOf(slot)} (${changed.join(', ')}). Undo brings it back.`, 'ok');
+                return;
+            }
+            if (mode === 'subject') {
+                const list = cleanSuggestions(json);
+                suggestions.replaceChildren(...list.map((idea) => h('button', {
+                    type: 'button',
+                    role: 'listitem',
+                    class: 'ome-ai-suggestion',
+                    'data-ok': idea.issues.length ? 'false' : 'true',
+                    title: 'Use this subject line',
+                    onclick: () => {
+                        // The subject is not part of block history, so the previous one is kept for a one-click restore.
+                        const previous = { subject: this.#base.subject ?? '', preview_text: this.#base.preview_text ?? '' };
+                        const setBase = (patch) => {
+                            this.#base = { ...this.#base, ...patch };
+                            this.#sync(true);
+                            this.#scheduleRender(false);
+                            if (!this.#selectedId) this.#renderPanel();
+                        };
+                        setBase({ subject: idea.subject, ...(idea.preview_text ? { preview_text: idea.preview_text } : {}) });
+                        say(`Subject set to “${idea.subject}”. `, 'ok');
+                        status.append(h('button', { type: 'button', class: 'ome-link-btn', onclick: () => { setBase(previous); say('Previous subject restored.', 'ok'); } }, 'Restore the previous subject'));
+                    },
+                },
+                h('strong', {}, idea.subject),
+                idea.preview_text ? h('span', {}, idea.preview_text) : null,
+                h('small', {}, idea.issues.length ? `⚠ ${idea.issues.join(' · ')}` : '✓ Passes the subject check'))));
+                say(`${list.length} ideas. Click one to use it.`, 'ok');
+                return;
+            }
+
+            const { document, dropped } = cleanDocument(json, new Set(this.#schema.keys()));
             this.#applyTemplate({ name: 'AI', document });
             say(`Applied ${document.slots.length} blocks${dropped.length ? `; skipped unknown: ${dropped.join(', ')}` : ''}. Undo brings the previous email back.`, 'ok');
         };
@@ -1246,8 +1361,8 @@ export class OmmicomMailEditor extends HTMLElement {
             type: 'button',
             class: 'ome-template-btn',
             onclick: async () => {
-                if (!request.value.trim()) { say('Describe the email first.', 'error'); request.focus(); return; }
-                const text = copyPrompt(schemas(), request.value.trim(), current());
+                let text;
+                try { const [system, user] = await prompts(); text = `${system}\n\n---\n\n${user}`; } catch (error) { say(error.message, 'error'); request.focus(); return; }
                 try { await navigator.clipboard.writeText(text); say('Prompt copied. Paste it into ChatGPT, Claude, Gemini or any chat, then paste the answer below.', 'ok'); } catch { answer.value = text; say('Copy was blocked: the prompt is in the box below. Copy it from there.', 'error'); }
             },
         }, 'Copy prompt');
@@ -1271,15 +1386,16 @@ export class OmmicomMailEditor extends HTMLElement {
             type: 'button',
             class: 'ome-template-act is-primary ome-ai-go',
             onclick: async () => {
-                if (!request.value.trim()) { say('Describe the email first.', 'error'); request.focus(); return; }
-                const choice = { provider: provider.value, model: model.value.trim(), baseUrl: baseUrl.value.trim(), apiKey: apiKey.value.trim(), remember: remember.checked };
+                const choice = { provider: provider.value, model: model.value.trim(), baseUrl: baseUrl.value.trim(), apiKey: apiKey.value.trim(), remember: remember.checked, language: language.value.trim() };
+                let system, user;
+                try { [system, user] = await prompts(); } catch (error) { say(error.message, 'error'); request.focus(); return; }
                 this.#saveAiSettings(choice);
                 this.#aiAbort?.abort();
                 this.#aiAbort = new AbortController();
                 generateButton.disabled = true;
                 say('Writing…');
                 try {
-                    applyText(await generate({ ...choice, signal: this.#aiAbort.signal }, systemPrompt(schemas()), userPrompt(request.value.trim(), current())));
+                    applyText(await generate({ ...choice, signal: this.#aiAbort.signal }, system, user));
                 } catch (error) {
                     if (error?.name !== 'AbortError') {
                         say(error instanceof TypeError ? `Could not reach ${baseUrl.value || 'the AI server'}. Is it running, and does it allow this page (CORS)?` : error.message, 'error');
@@ -1291,11 +1407,15 @@ export class OmmicomMailEditor extends HTMLElement {
         }, 'Write with AI');
 
         provider.addEventListener('change', () => syncPreset(false));
+        target.addEventListener('change', syncTarget);
 
         pane.append(
-            h('p', { class: 'ome-help ome-pane-intro' }, 'Describe the email. The AI builds it from the same blocks as the editor; Undo always brings yours back.'),
+            h('p', { class: 'ome-help ome-pane-intro' }, 'Describe the change. The AI knows your brand kit and saved emails, and uses the same blocks as the editor; Undo always brings yours back.'),
+            h('label', { class: 'ome-ai-field' }, 'Change', target),
+            blockBox,
             request,
-            h('label', { class: 'ome-ai-check' }, editCurrent, ' Change the current email instead of starting over'),
+            editLabel,
+            suggestions,
             h('section', { class: 'ome-ai-box' },
                 h('h3', { class: 'ome-group-heading' }, 'Free · any chat app'),
                 h('div', { class: 'ome-template-actions' }, copyButton),
@@ -1312,6 +1432,7 @@ export class OmmicomMailEditor extends HTMLElement {
             status,
         );
         syncPreset(true);
+        syncTarget();
     }
 
     #applyTemplate(template) {
@@ -2105,6 +2226,7 @@ export class OmmicomMailEditor extends HTMLElement {
     }
 
     #renderPanel() {
+        this.#aiSync?.();
         const { panel } = this.#refs;
 
         this.#closePicker();

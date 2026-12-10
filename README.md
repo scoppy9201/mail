@@ -31,7 +31,7 @@
 | 📱 **Preview responsive** | Chuyển Desktop / Mobile, xem trước tiêu đề và preview text như trong hộp thư. |
 | ✅ **Kiểm tra trước khi gửi** | Audit link hỏng, ảnh thiếu alt, dung lượng, khả năng đọc. |
 | 📤 **Xuất mọi định dạng** | HTML inline CSS, plain text, MJML, AMP for Email, gói ZIP. Nhập lại từ HTML hoặc MJML. |
-| 🤖 **Viết bằng AI** | Mô tả email bằng một câu, AI dựng từ các block. Miễn phí qua ChatGPT/Gemini/Claude (copy prompt, dán kết quả), chạy offline với Ollama/LM Studio, hoặc dùng key riêng. Kèm skill [`ommicom-email`](skills/ommicom-email) cho mọi AI. [Hướng dẫn](docs/guide/ai.md) |
+| 🤖 **Viết bằng AI** | Mô tả email bằng một câu, AI dựng từ các block. Miễn phí qua ChatGPT/Gemini/Claude (copy prompt, dán kết quả), chạy offline với Ollama/LM Studio, hoặc dùng key riêng. AI biết brand kit và các mẫu đã lưu; viết lại riêng một block (ngắn hơn, thân thiện hơn, dịch) và gợi ý tiêu đề có kiểm tra spam. Kèm skill [`ommicom-email`](skills/ommicom-email) cho mọi AI. [Hướng dẫn](docs/guide/ai.md) |
 | 🔌 **Nhúng vào mọi nơi** | Một thẻ `<iframe>` cho người không biết code; `embed.js` với `Ommicom.mount()` cho dev; web component; REST API `/api/v1` và SDK Node.js, React, .NET, PHP. |
 | 🪶 **Nhẹ, chịu tải tốt** | Một tiến trình PHP khoảng 16–20 MB RAM. OPcache, cache kết quả, gzip, giới hạn tần suất: nhanh hơn khoảng 10 lần so với 1.1. |
 | ✈️ **Không cần mạng, không cần cài** | Bản portable kèm sẵn PHP: giải nén là chạy. Font tự host, service worker, mọi thứ render trên máy bạn. |

@@ -14,7 +14,10 @@ import { TEMPLATES } from '../resources/js/editor/templates.js';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const source = process.argv[2] ?? 'http://127.0.0.1:8000';
 const schema = /^https?:/.test(source)
-    ? await (await fetch(`${source.replace(/\/$/, '')}/api/v1/slots`, { headers: { Accept: 'application/json' } })).json()
+    ? await fetch(`${source.replace(/\/$/, '')}/api/v1/slots`, { headers: { Accept: 'application/json' } }).then((r) => {
+        if (!r.ok) throw new Error(`${source} answered ${r.status} for /api/v1/slots`);
+        return r.json();
+    })
     : JSON.parse(await readFile(source, 'utf8'));
 const slots = schema.slots ?? schema;
 const out = join(root, 'skills', 'ommicom-email');

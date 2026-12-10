@@ -56,20 +56,20 @@ Follow progress in the [issues](https://github.com/scoppy9201/mail/issues). Sugg
 | One key in `.env` that can do everything | Scoped API keys stored hashed on the server |
 | Calling the API by hand | Node, PHP and .NET SDKs cover templates, sends, keys and webhooks; a publish workflow for npm, NuGet, Packagist |
 
+### 1.6 — "The AI should know our brand and our past emails"
+
+| Problem | Answer |
+| --- | --- |
+| AI copy ignores our brand | Prompts carry the brand kit and saved emails |
+| Asking for a small change rewrites everything | Rewrite one block: shorter, friendlier, more formal, translate |
+| Weak or spammy subject lines | Subject ideas, each checked like the pre-send audit |
+| The skill drifts from the editor | Regenerated from each release's build and attached to it |
+
 Also on `main` since 1.2: the pre-send results dialog, one font across the editor with its own checkboxes and selects, and the new favicon.
 
 ## Next
 
 Each version lists the problem, what ships, and how we know it is done.
-
-### 1.6 — "The AI should know our brand and our past emails"
-
-- The AI tab uses the brand kit and saved templates as context.
-- Rewrite one block (shorter, friendlier, translate) instead of the whole email.
-- Subject-line and preview-text suggestions, checked by the audit.
-- The skill and JSON Schema regenerate on every release.
-
-**Done when:** "make this friendlier" changes one block, in the brand's colours, and Undo restores it.
 
 ### 2.0 — "We work on emails as a team"
 

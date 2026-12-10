@@ -97,3 +97,58 @@ test('rules on a slot are kept when well formed and dropped otherwise', () => {
     assert.deepEqual(document.slots[0], { type: 'hero', data: {}, visibility: { field: 'contact.plan', operator: 'equals', value: 'pro' }, repeat: { each: 'cart.items', as: 'product' } });
     assert.deepEqual(document.slots[1], { type: 'hero', data: {}, repeat: { each: 'x' } });
 });
+
+test('brand and saved emails reach the prompts', async () => {
+    const { brandContext, systemPrompt, blockSystemPrompt, subjectSystemPrompt } = await import('../../resources/js/editor/ai.js');
+    const context = { brand: { company: { name: 'Fieldwork' }, theme: { primary_color: '#7c3aed' } }, saved: [{ name: 'Welcome', subject: 'Hi there' }] };
+
+    assert.match(brandContext(context), /company name "Fieldwork".*primary colour #7c3aed/);
+    assert.match(brandContext(context), /- Welcome: "Hi there"/);
+    assert.equal(brandContext({}), '');
+    assert.match(systemPrompt(schemas, context), /#7c3aed/);
+    assert.match(blockSystemPrompt(schemas[0], context), /\{"data"/);
+    assert.match(subjectSystemPrompt(context), /Fieldwork/);
+    assert.doesNotMatch(systemPrompt(schemas), /Brand:/);
+});
+
+test('a block rewrite changes text only: colours, URLs, unknown fields and list lengths are kept', async () => {
+    const { cleanBlockData } = await import('../../resources/js/editor/ai.js');
+    const schema = { type: 'hero', fields: [
+        { key: 'title', type: 'text' }, { key: 'button_url', type: 'url' }, { key: 'button_color', type: 'color' },
+        { key: 'style', type: 'select', options: ['a', 'b'] },
+        { key: 'items', type: 'items', items: [{ key: 'text', type: 'text' }, { key: 'url', type: 'url' }] },
+    ] };
+    const current = { title: 'Old', button_url: 'https://x.test', button_color: '#7c3aed', style: 'a', items: [{ text: 'one', url: 'u' }] };
+    const { data, changed } = cleanBlockData({ data: { title: 'New', button_url: 'https://evil.test', button_color: '#ff0000', style: 'zzz', hack: 1, items: [{ text: 'uno', url: 'x' }, { text: 'extra' }] } }, schema, current);
+
+    assert.deepEqual(changed, ['title', 'items']);
+    assert.equal(data.title, 'New');
+    assert.equal(data.button_url, 'https://x.test');
+    assert.equal(data.button_color, '#7c3aed');
+    assert.equal(data.style, 'a');
+    assert.equal(data.hack, undefined);
+    assert.deepEqual(data.items, [{ text: 'uno', url: 'u' }]);
+    assert.throws(() => cleanBlockData('x', schema, current), /no "data"/);
+});
+
+test('subject ideas are checked like the server audit and clean ones come first', async () => {
+    const { checkSubject, cleanSuggestions } = await import('../../resources/js/editor/ai.js');
+
+    assert.deepEqual(checkSubject('Your beans are back'), []);
+    assert.ok(checkSubject('FREE coffee!!').length >= 2);
+    assert.match(checkSubject('x'.repeat(61)).join(), /over 60/);
+    const list = cleanSuggestions({ suggestions: [{ subject: 'BUY NOW!!' }, { subject: 'Fresh roast inside', preview_text: 'Ends Sunday' }, { nope: 1 }] });
+    assert.equal(list.length, 2);
+    assert.equal(list[0].subject, 'Fresh roast inside');
+    assert.throws(() => cleanSuggestions({}), /no "suggestions"/);
+});
+
+test('a block rewrite only takes values of the right type and never a link', async () => {
+    const { cleanBlockData } = await import('../../resources/js/editor/ai.js');
+    const schema = { fields: [{ key: 'show', type: 'toggle' }, { key: 'size', type: 'number' }, { key: 'cta_link', type: 'text' }, { key: 'title', type: 'text' }] };
+    const { data, changed } = cleanBlockData({ data: { show: 'false', size: '', cta_link: 'javascript:alert(1)', title: 'Hi' } }, schema, { show: true, size: 3, cta_link: 'https://a.test' });
+
+    assert.deepEqual(changed, ['title']);
+    assert.deepEqual(data, { show: true, size: 3, cta_link: 'https://a.test', title: 'Hi' });
+    assert.deepEqual(cleanBlockData({ data: { title: 'x' } }, undefined, {}).changed, []);
+});

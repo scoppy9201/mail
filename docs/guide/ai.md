@@ -48,6 +48,20 @@ Change the model name to any model the provider offers.
 
 **Where the key goes.** The browser calls the provider directly; Ommicom's server never sees the key. It is kept only for this page unless you tick **Remember on this device**, which stores it in this browser's local storage. On a shared computer, leave that off.
 
+## Change one block, or the subject line
+
+**Change** at the top of the AI tab picks what the AI works on:
+
+- **The whole email**: writes or rewrites every block, as above.
+- **The selected block**: select a block in the email, then pick **Shorter**, **Friendlier**, **More formal** or **Translate** (set the language), or type your own request. Only that block's text changes: its colours, links and images stay, so it stays on brand. Undo brings the old text back in one step. Locked blocks are refused.
+- **Subject line ideas**: five subject lines with preview text, written from the email's copy. Each is checked like the pre-send audit (length, spam words, `!!`, ALL-CAPS); clean ones come first. Click one to use it.
+
+All three work with any chat app (Copy prompt, then Apply answer) or a connected model.
+
+## The AI knows your brand
+
+Every prompt includes the [brand kit](brand-kit.md) (company name, colours, font) and the names and subject lines of up to eight saved templates, so new copy matches your tone and uses your colours. Nothing else from your account is sent, and only to the AI you chose.
+
 ## The skill: teach any AI to write Ommicom emails
 
 [`skills/ommicom-email`](https://github.com/scoppy9201/mail/tree/main/skills/ommicom-email) is a ready-made skill:
