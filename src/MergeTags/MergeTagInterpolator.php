@@ -22,7 +22,9 @@ class MergeTagInterpolator
             '/\{\{\s*([a-zA-Z0-9_\.]+)(?:\s*\|\s*([^}]+))?\s*\}\}/',
             function (array $matches) use ($context, $escape, $allowRaw): string {
                 $tag = trim($matches[1]);
-                $pipeFilters = isset($matches[2]) ? trim($matches[2]) : null;
+                // Quotes in filters may arrive encoded (a subject in <title>, rich text): read them back. Only quotes, so
+                // escaped markup the author typed as text stays escaped.
+                $pipeFilters = isset($matches[2]) ? trim(str_replace(['&quot;', '&#039;', '&#39;', '&apos;', '&#34;'], ['"', "'", "'", "'", '"'], $matches[2])) : null;
 
                 $raw = Arr::get($context, $tag);
                 $value = ($raw !== null && is_scalar($raw)) ? (string) $raw : null;
@@ -160,6 +162,13 @@ class MergeTagInterpolator
 
         foreach ($filterChunks as $chunk) {
             if ($chunk === '') {
+                continue;
+            }
+
+            // A bare quoted string is the fallback: {{ contact.first_name | "there" }}
+            if (preg_match('/^(["\'])(.*)\1$/s', $chunk, $quoted)) {
+                $result[] = ['name' => 'default', 'args' => [$quoted[2]]];
+
                 continue;
             }
 

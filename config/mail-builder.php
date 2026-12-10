@@ -27,6 +27,9 @@ return [
 
     'max_document_bytes' => 1500000,
 
+    // The most copies a repeating block renders, e.g. the items of a cart.
+    'max_repeat_items' => 50,
+
     'url_schemes' => ['http', 'https', 'mailto', 'tel', 'sms', 'webcal', 'webcals', 'whatsapp', 'skype', 'geo', 'itms', 'itms-apps'],
 
     /*

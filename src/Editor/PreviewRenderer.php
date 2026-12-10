@@ -28,7 +28,9 @@ final class PreviewRenderer
     public function __construct(private readonly EmailSlotCompiler $compiler) {}
 
     /**
-     * @param  array<string, mixed>  $payload  `{slots: [{type, data, visibility?}], subject?, preview_text?, theme?}`
+     * @param  array<string, mixed>  $payload  `{slots: [{type, data, visibility?, repeat?}], subject?, preview_text?, theme?, context?}`.
+     *                                         With `context`, the email is rendered for that recipient: tags filled in,
+     *                                         visibility rules applied and repeats expanded.
      *
      * @throws ValidationException
      */
@@ -41,15 +43,27 @@ final class PreviewRenderer
             'slots.*.type' => ['required', 'string', Rule::in([...array_map(fn (SlotType $type): string => $type->value, SlotType::cases()), ...app(SlotRegistry::class)->keys()])],
             'slots.*.data' => ['nullable', 'array'],
             'slots.*.visibility' => ['nullable', 'array'],
+            'slots.*.repeat' => ['nullable', 'array'],
+            'slots.*.repeat.each' => ['nullable', 'string', 'max:120'],
+            'slots.*.repeat.as' => ['nullable', 'string', 'max:40'],
             'subject' => ['nullable', 'string', 'max:255'],
             'preview_text' => ['nullable', 'string', 'max:255'],
             'theme' => ['nullable', 'array'],
+            'context' => ['nullable', 'array'],
         ])->validate();
+
+        /** @var array<string, mixed>|null $context */
+        $context = isset($data['context']) && is_array($data['context']) ? $data['context'] : null;
+        unset($data['context']);
 
         $document = EmailDocument::fromArray($data);
 
         try {
-            return $this->compiler->compileDocument($document, ['editor_markers' => $editorMarkers, 'fetch_feeds' => false]);
+            return $this->compiler->compileDocument($document, [
+                'editor_markers' => $editorMarkers,
+                'fetch_feeds' => false,
+                ...($context !== null ? ['context' => $context, 'interpolate' => true] : []),
+            ]);
         } catch (RawHtmlTooLargeException $exception) {
             throw ValidationException::withMessages([$this->offendingSlot($document) => [$exception->getMessage()]]);
         } catch (DocumentTooLargeException $exception) {

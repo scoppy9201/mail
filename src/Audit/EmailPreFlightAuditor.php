@@ -75,6 +75,11 @@ class EmailPreFlightAuditor
             $checks[] = $this->checkBimiAndAuthentication($options);
         }
 
+        // 10. Merge tags left without a value for the previewed recipient
+        if (isset($options['context']) && is_array($options['context'])) {
+            $checks[] = $this->checkMergeTagValues($html);
+        }
+
         // Calculate score
         $deductions = 0;
         foreach ($checks as $check) {
@@ -93,6 +98,36 @@ class EmailPreFlightAuditor
             status: $status,
             htmlSizeBytes: $htmlBytes,
             checks: $checks
+        );
+    }
+
+    /**
+     * Tags still in HTML that was rendered with a recipient's context have no value for that recipient. Links the
+     * sending service fills in (unsubscribe, web view, year) are not counted.
+     */
+    protected function checkMergeTagValues(string $html): PreFlightCheck
+    {
+        preg_match_all('/\{\{\s*([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*)\s*(?:\|[^}]*)?\}\}/', $html, $matches);
+
+        $missing = array_values(array_unique(array_diff($matches[1], ['unsubscribe_url', 'web_view_url', 'preferences_url', 'current_year'])));
+
+        if ($missing !== []) {
+            $listed = implode(', ', array_slice($missing, 0, 5)).(count($missing) > 5 ? ' and '.(count($missing) - 5).' more' : '');
+
+            return new PreFlightCheck(
+                id: 'merge_tag_values',
+                title: 'Merge Tag Values',
+                status: 'warning',
+                message: 'These merge tags have no value for this recipient: '.$listed.'.',
+                recommendation: 'Add the values to the contact, or give each tag a fallback such as {{ '.$missing[0].' | "there" }}.'
+            );
+        }
+
+        return new PreFlightCheck(
+            id: 'merge_tag_values',
+            title: 'Merge Tag Values',
+            status: 'pass',
+            message: 'Every merge tag has a value for this recipient.'
         );
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ommicom\MailBuilder\Compilers;
 
 use Illuminate\Contracts\View\Factory as ViewFactory;
+use Illuminate\Support\Arr;
 use Ommicom\MailBuilder\Data\EmailDocument;
 use Ommicom\MailBuilder\Data\EmailSlot;
 use Ommicom\MailBuilder\Enums\SlotType;
@@ -66,6 +67,10 @@ class EmailSlotCompiler
 
             $compiled = $this->compileSlot($slot, $theme, ['fetch_feeds' => $options['fetch_feeds'] ?? true]);
 
+            if ($context !== null && ($rule = $slot->repeatRule()) !== null) {
+                $compiled = $this->repeatSlot($compiled, $rule, $context, $interpolate, $limit);
+            }
+
             $slotsHtml .= $editorMarkers ? '<div data-ommicom-slot="'.$index.'">'.$compiled.'</div>' : $compiled;
 
             if (strlen($slotsHtml) > $limit) {
@@ -85,7 +90,7 @@ class EmailSlotCompiler
         ])->render();
 
         if ($interpolate && $context !== null && $this->interpolator !== null) {
-            $rawHtml = $this->interpolator->interpolate($rawHtml, $context, escape: true);
+            $rawHtml = $this->interpolator->interpolate($rawHtml, self::unbrace($context), escape: true);
         }
 
         if (! empty($theme['font_family']) && is_string($theme['font_family']) && str_contains($rawHtml, '</head>')) {
@@ -121,6 +126,68 @@ class EmailSlotCompiler
         }
 
         return HtmlUrlScrubber::scrub($rawHtml);
+    }
+
+    /**
+     * Render a compiled slot once per item of a context list. Each copy is interpolated once, with the item under its
+     * name and `loop` (index, number, first, last, count); values are escaped and their braces neutralised, so data
+     * from the list can never add merge tags of its own. A missing or empty list renders nothing.
+     *
+     * @param  array{each: string, as: string}  $rule
+     * @param  array<string, mixed>  $context
+     */
+    protected function repeatSlot(string $compiled, array $rule, array $context, bool $interpolate, int $limit): string
+    {
+        $items = Arr::get($context, $rule['each']);
+
+        if (! is_array($items) || $items === []) {
+            return '';
+        }
+
+        $items = array_slice(array_values($items), 0, $this->maxRepeatItems());
+        $count = count($items);
+        $copies = '';
+
+        foreach ($items as $index => $item) {
+            $scope = [...$context, $rule['as'] => $item, 'loop' => [
+                'index' => $index,
+                'number' => $index + 1,
+                'first' => $index === 0,
+                'last' => $index === $count - 1,
+                'count' => $count,
+            ]];
+
+            $copies .= $interpolate && $this->interpolator !== null
+                ? $this->interpolator->interpolate($compiled, self::unbrace($scope), escape: true)
+                : $compiled;
+
+            if (strlen($copies) > $limit) {
+                throw DocumentTooLargeException::exceeding($limit);
+            }
+        }
+
+        return $copies;
+    }
+
+    /**
+     * Put an invisible zero-width space after every `{` in a context's strings. Values then read the same, but can never
+     * form a merge tag or a conditional, alone or joined with the value next to them (`{` + `{ secret }}`), in a later
+     * pass, after CSS inlining decodes entities, or in a sender that interpolates the HTML again.
+     */
+    protected static function unbrace(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            return array_map(self::unbrace(...), $value);
+        }
+
+        return is_string($value) ? str_replace('{', "{\u{200B}", $value) : $value;
+    }
+
+    protected function maxRepeatItems(): int
+    {
+        $configured = PackageConfig::get('mail-builder.max_repeat_items', 50);
+
+        return is_numeric($configured) ? max(1, (int) $configured) : 50;
     }
 
     protected function maxDocumentBytes(): int

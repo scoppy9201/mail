@@ -21,6 +21,7 @@ final class AuditController
             'subject' => $request->input('subject'),
             'theme' => SafeColor::theme((array) $request->input('theme', [])),
             'check_authentication' => false,
+            ...(is_array($request->input('context')) ? ['context' => $request->input('context')] : []),
         ])->toArray());
     }
 }

@@ -39,6 +39,9 @@ class SlotVisibilityEvaluator
             'contains' => str_contains(strtolower($actualStr), strtolower($expected)),
             'is_not_empty' => trim($actualStr) !== '',
             'is_empty' => trim($actualStr) === '',
+            'greater_than' => is_numeric($actualStr) && is_numeric($expected) && (float) $actualStr > (float) $expected,
+            'less_than' => is_numeric($actualStr) && is_numeric($expected) && (float) $actualStr < (float) $expected,
+            'in' => in_array(strtolower(trim($actualStr)), array_map(fn (string $option): string => strtolower(trim($option)), explode(',', $expected)), true),
             default => true,
         };
     }
