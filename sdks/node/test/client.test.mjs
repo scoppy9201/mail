@@ -33,6 +33,28 @@ test('render posts the document with the API key and returns html and text', asy
     server.close();
 });
 
+test('render and audit send a recipient context and block rules', async () => {
+    const seen = [];
+    const server = await fakeServer((req, body, res) => {
+        seen.push({ url: req.url, body });
+        json(res, 200, req.url.endsWith('audits') ? { score: 90, status: 'healthy', html_size_bytes: 1, checks: [] } : { html: 'x', text: null });
+    });
+    const mail = new OmmicomMail({ baseUrl: `http://127.0.0.1:${server.address().port}` });
+    const doc = { slots: [{ type: 'body_text', data: { content: '{{ item.name }}' }, repeat: { each: 'cart.items' }, visibility: { field: 'contact.plan', operator: 'equals', value: 'pro' } }] };
+    const context = { contact: { plan: 'pro' }, cart: { items: [{ name: 'Mug' }] } };
+
+    await mail.render(doc, { context, text: true });
+    await mail.audit(doc, { context });
+    await mail.render(doc);
+
+    assert.deepEqual(seen[0].body.context, context);
+    assert.deepEqual(seen[0].body.options, { text: true });
+    assert.deepEqual(seen[0].body.slots[0].repeat, { each: 'cart.items' });
+    assert.deepEqual(seen[1].body.context, context);
+    assert.equal('context' in seen[2].body, false);
+    server.close();
+});
+
 test('validation errors become OmmicomError with field errors', async () => {
     const server = await fakeServer((_req, _body, res) => json(res, 422, { message: 'Bad block', errors: { 'slots.0.type': ['Bad block'] } }));
     const mail = new OmmicomMail({ baseUrl: `http://127.0.0.1:${server.address().port}` });

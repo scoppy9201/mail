@@ -47,6 +47,7 @@ public sealed class OmmicomMailClient
             ["preview_text"] = document.PreviewText,
             ["theme"] = document.Theme,
             ["slots"] = document.Slots,
+            ["context"] = document.Context,
             ["options"] = new { text },
         };
         return await SendAsync<RenderResult>(HttpMethod.Post, "renders", body, cancellationToken);
@@ -117,10 +118,14 @@ public sealed class EmailDocument
     public string? PreviewText { get; set; }
     public Dictionary<string, object>? Theme { get; set; }
     public List<Slot> Slots { get; set; } = new();
+
+    /// <summary>One recipient's merge-tag values. Set it to render or audit the email for that recipient.</summary>
+    public Dictionary<string, object>? Context { get; set; }
 }
 
 /// <summary>One block of the email. <c>Data</c> uses the block's snake_case field names.</summary>
-public sealed record Slot(string Type, object? Data = null)
+/// <summary><c>Visibility</c> is <c>{ field, operator, value }</c>; <c>Repeat</c> is <c>{ each, as }</c>.</summary>
+public sealed record Slot(string Type, object? Data = null, object? Visibility = null, object? Repeat = null)
 {
     public static Slot Header(object data) => new("header", data);
     public static Slot Hero(object data) => new("hero", data);

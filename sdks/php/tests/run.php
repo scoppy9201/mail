@@ -44,6 +44,23 @@ check('render sends the document and API key', function () {
     ensure($body['options'] === ['text' => true] && $body['slots'][1]['data']['url'] === 'https://x.y', 'body');
 });
 
+check('render and audit send a recipient context only when given', function () {
+    $bodies = [];
+    $client = new Client('http://x/', transport: function ($method, $url, $headers, $body) use (&$bodies) {
+        $bodies[] = json_decode($body, true);
+
+        return [200, str_ends_with($url, 'audits') ? '{"score":90,"status":"healthy","html_size_bytes":1,"checks":[]}' : '{"html":"x","text":null}'];
+    });
+    $doc = ['slots' => [['type' => 'divider', 'repeat' => ['each' => 'cart.items']]]];
+    $client->render($doc, context: ['contact' => ['first_name' => 'Alex']]);
+    $client->audit($doc, ['contact' => ['first_name' => 'Alex']]);
+    $client->render($doc);
+    ensure($bodies[0]['context'] === ['contact' => ['first_name' => 'Alex']], 'render context');
+    ensure($bodies[1]['context']['contact']['first_name'] === 'Alex', 'audit context');
+    ensure(! isset($bodies[2]['context']), 'no context');
+    ensure($bodies[0]['slots'][0]['repeat'] === ['each' => 'cart.items'], 'repeat kept');
+});
+
 check('validation errors become OmmicomException', function () {
     $client = new Client(transport: fn () => [422, '{"message":"Bad block","errors":{"slots.0.type":["Bad block"]}}']);
     try {

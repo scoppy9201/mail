@@ -3,6 +3,7 @@
  *
  *   const mail = new OmmicomMail({ baseUrl: 'http://127.0.0.1:8000', apiKey: process.env.OMMICOM_API_KEY });
  *   const { html, text } = await mail.render(doc, { text: true });
+ *   const forAlex = await mail.render(doc, { context: { contact: { first_name: 'Alex' } } });
  */
 
 export type SlotType = 'header' | 'hero' | 'body_text' | 'button' | 'features' | 'divider' | 'footer' | (string & {});
@@ -10,7 +11,14 @@ export type SlotType = 'header' | 'hero' | 'body_text' | 'button' | 'features' |
 export interface Slot {
     type: SlotType;
     data?: Record<string, unknown>;
+    /** Show the block only to recipients that match. */
+    visibility?: { field: string; operator?: 'equals' | 'not_equals' | 'contains' | 'in' | 'greater_than' | 'less_than' | 'is_empty' | 'is_not_empty'; value?: string };
+    /** Render the block once per item of the list at `each` in the context, as `as` (default `item`). */
+    repeat?: { each: string; as?: string };
 }
+
+/** One recipient's merge-tag values, e.g. `{ contact: { first_name: 'Alex' }, cart: { items: [...] } }`. */
+export type Context = Record<string, unknown>;
 
 export interface Theme {
     container_width?: number;
@@ -90,13 +98,15 @@ export class OmmicomMail {
     }
 
     /** Compile a document to inlined, Outlook-safe HTML. Pass `{ text: true }` for a plain-text fallback too. */
-    render(document: EmailDocument, options: { text?: boolean } = {}): Promise<RenderResult> {
-        return this.request<RenderResult>('POST', '/renders', { ...document, options });
+    render(document: EmailDocument, options: { text?: boolean; context?: Context } = {}): Promise<RenderResult> {
+        const { context, ...rest } = options;
+
+        return this.request<RenderResult>('POST', '/renders', { ...document, ...(context ? { context } : {}), options: rest });
     }
 
-    /** Run the pre-send checks and get a 0–100 score. */
-    audit(document: EmailDocument): Promise<AuditReport> {
-        return this.request<AuditReport>('POST', '/audits', document);
+    /** Run the pre-send checks and get a 0–100 score. With a `context`, it also lists merge tags that have no value. */
+    audit(document: EmailDocument, options: { context?: Context } = {}): Promise<AuditReport> {
+        return this.request<AuditReport>('POST', '/audits', { ...document, ...(options.context ? { context: options.context } : {}) });
     }
 
     /** The block types and fields the server supports. */

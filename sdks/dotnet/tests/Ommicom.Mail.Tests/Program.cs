@@ -34,6 +34,23 @@ await Test("render sends snake_case JSON with the API key", async () =>
     Assert(json.RootElement.GetProperty("options").GetProperty("text").GetBoolean(), "options.text");
 });
 
+await Test("render sends the context with its keys as given, and block rules", async () =>
+{
+    var handler = new FakeHandler(HttpStatusCode.OK, """{"html":"x","text":null}""");
+    var client = new OmmicomMailClient(new HttpClient(handler));
+
+    await client.RenderAsync(new EmailDocument
+    {
+        Slots = { new Slot("body_text", new { content = "{{ item.name }}" }, Visibility: new { field = "contact.plan", @operator = "equals", value = "pro" }, Repeat: new { each = "cart.items" }) },
+        Context = new() { ["contact"] = new Dictionary<string, object> { ["firstName"] = "Alex" } },
+    });
+
+    using var json = JsonDocument.Parse(handler.Body!);
+    Assert(json.RootElement.GetProperty("context").GetProperty("contact").GetProperty("firstName").GetString() == "Alex", "context keys untouched");
+    Assert(json.RootElement.GetProperty("slots")[0].GetProperty("repeat").GetProperty("each").GetString() == "cart.items", "repeat");
+    Assert(json.RootElement.GetProperty("slots")[0].GetProperty("visibility").GetProperty("operator").GetString() == "equals", "visibility");
+});
+
 await Test("validation errors become OmmicomException", async () =>
 {
     var handler = new FakeHandler((HttpStatusCode)422, """{"message":"Bad block","errors":{"slots.0.type":["Bad block"]}}""");

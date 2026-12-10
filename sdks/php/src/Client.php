@@ -28,15 +28,15 @@ final class Client
      * @param  array<string, mixed>  $document  {subject?, preview_text?, theme?, slots: list<array{type: string, data?: array}>}
      * @return array{html: string, text: ?string}
      */
-    public function render(array $document, bool $text = false): array
+    public function render(array $document, bool $text = false, ?array $context = null): array
     {
-        return $this->request('POST', '/renders', [...$document, 'options' => ['text' => $text]]);
+        return $this->request('POST', '/renders', [...$document, ...($context !== null ? ['context' => $context] : []), 'options' => ['text' => $text]]);
     }
 
     /** @return array{score: int, status: string, html_size_bytes: int, checks: list<array<string, mixed>>} */
-    public function audit(array $document): array
+    public function audit(array $document, ?array $context = null): array
     {
-        return $this->request('POST', '/audits', $document);
+        return $this->request('POST', '/audits', [...$document, ...($context !== null ? ['context' => $context] : [])]);
     }
 
     /** @return array<string, mixed> */
