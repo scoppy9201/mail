@@ -46,21 +46,21 @@ Follow progress in the [issues](https://github.com/scoppy9201/mail/issues). Sugg
 | Emails that break in dark mode | Dark preview, a dark-mode audit check, and a dark editor |
 | Too much clicking | Keyboard shortcuts and a shortcut sheet |
 
+### 1.5 — "Getting the email out of the tool is manual"
+
+| Problem | Answer |
+| --- | --- |
+| Downloading HTML to test it | Send test from the editor: SMTP, SES, Mailgun, Postmark, or an offline outbox |
+| Not knowing how Outlook or Gmail will show it | Inbox previews for six mail apps, computed locally |
+| The CRM does not know a template changed | Signed webhooks on every template and brand change |
+| One key in `.env` that can do everything | Scoped API keys stored hashed on the server |
+| Calling the API by hand | Node, PHP and .NET SDKs cover templates, sends, keys and webhooks; a publish workflow for npm, NuGet, Packagist |
+
 Also on `main` since 1.2: the pre-send results dialog, one font across the editor with its own checkboxes and selects, and the new favicon.
 
 ## Next
 
 Each version lists the problem, what ships, and how we know it is done.
-
-### 1.5 — "Getting the email out of the tool is manual"
-
-- Send a test email from the editor (SMTP, Amazon SES, Mailgun, Postmark).
-- Inbox previews across clients, rendered locally where possible.
-- Webhooks when a template is saved, so a CRM picks up the change.
-- Scoped API keys stored on the server, instead of one key in `.env`.
-- SDKs published to npm, NuGet and Packagist.
-
-**Done when:** a CRM can embed the editor, save a template, receive the webhook and send it, using only the published SDK.
 
 ### 1.6 — "The AI should know our brand and our past emails"
 

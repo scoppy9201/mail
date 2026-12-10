@@ -6,6 +6,23 @@ All notable changes to `ommicom/mail` are recorded here. The format follows [Kee
 
 Nothing yet.
 
+## [1.5.0] - 2026-12-10
+
+From the editor to the inbox: test sends, inbox previews, webhooks and scoped keys, so a CRM can do the whole loop with the SDK.
+
+### Added
+
+- **Send test** in the editor and `POST /api/v1/sends`: up to five addresses, as the contact being previewed, `[Test]` before the subject. Through SMTP, Amazon SES, Mailgun or Postmark (`OMMICOM_MAIL_TRANSPORT`), or by default into an offline outbox of `.eml` files.
+- **Inbox previews**: the email as Apple Mail, Gmail (web and app), Outlook for Windows, Outlook in dark mode and an iPhone show it, worked out locally from what each app drops, with a note for each change. `POST /api/v1/inbox-previews`, `InboxSimulator` in the package, and **Inboxes** in the editor.
+- **Webhooks** for `template.created`, `template.updated`, `template.deleted` and `brand.updated`, signed with HMAC-SHA256 (`X-Ommicom-Signature`), retried once and logged. Managed through `/api/v1/webhooks` or `OMMICOM_WEBHOOK_URL`.
+- **Scoped API keys** stored hashed on the server: `render`, `templates:read`, `templates:write`, `send`, `admin`. `php apps/api/artisan ommicom:key`, `/api/v1/keys`, and `OMMICOM_PUBLIC_SCOPES` for an editor on a private network.
+- SDKs: templates, brand, `send`, `inboxPreviews`, keys, webhooks and `verifyWebhook` in Node, PHP and .NET. A workflow publishes them to npm, NuGet and Packagist on each release once their tokens are set.
+- Editor attributes `send-url` and `inbox-url`, the `test-sent` event, and `/embed?send=1&inbox=1`. Docs: *Send from your CRM*.
+
+### Changed
+
+- API routes each need a scope. `OMMICOM_API_KEY` keeps working as a key with every scope, and with no keys at all the API stays open.
+
 ## [1.4.0] - 2026-12-10
 
 Brand kits and locked blocks: every email on brand, and the parts that must not change stay put.

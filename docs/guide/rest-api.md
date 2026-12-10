@@ -23,13 +23,15 @@ Base URL: `http://127.0.0.1:8000/api/v1`. Requests and responses are JSON (send 
 
 ## Authentication
 
-Set `OMMICOM_API_KEY` in `apps/api/.env` to protect `renders`, `audits` and `templates`. Clients then send:
+Each endpoint needs a scope: renders and audits `render`, reading templates and the brand `templates:read`, changing them `templates:write`, test sends `send`, keys and webhooks `admin`. With no keys set at all the API is open. See [Send from your CRM](/docs/crm-integration#1-keys-with-scopes).
+
+Set `OMMICOM_API_KEY` in `apps/api/.env`, or create scoped keys, to protect the API. Clients then send:
 
 ```
 Authorization: Bearer <OMMICOM_API_KEY>
 ```
 
-A missing or wrong key returns `401 {"message": "Missing or wrong API key."}`. Leave it empty for local development.
+A missing or wrong key returns `401 {"message": "Missing or wrong API key."}`, and a key without the scope `403`. Leave both unset for local development.
 
 ## The email document
 
@@ -91,6 +93,19 @@ Body: the document. Returns the pre-send report from `EmailPreFlightAuditor`: sc
 ### `PUT /api/v1/brand`
 
 Body: the brand. Saved in `apps/api/storage/app/brand.json` (set `OMMICOM_BRAND_PATH` to move it) and used by every preview, render and audit from then on. A `"brand"` key in the body of those requests overrides it for one request. See [Brand kit](/docs/brand-kit).
+
+## Sending, inbox previews, keys and webhooks
+
+| Endpoint | Scope | Does |
+| --- | --- | --- |
+| `GET /api/v1/sends` | `send` | The test-send transport and what it still needs |
+| `POST /api/v1/sends` | `send` | `{to: [...], document \| template_id, context?, subject?}`: send a test email |
+| `POST /api/v1/inbox-previews` | `render` | The document, optional `clients`: `{data: [{id, name, engine, width, html, notes}]}` |
+| `GET`, `POST /api/v1/keys`, `DELETE /api/v1/keys/{id}` | `admin` | API keys: `{name, scopes}`; the key is returned once |
+| `GET`, `POST /api/v1/webhooks`, `DELETE /api/v1/webhooks/{id}` | `admin` | Webhooks: `{url, events}`; the secret is returned once |
+| `POST /api/v1/webhooks/{id}/tests` | `admin` | Send a `ping` now |
+
+See [Send from your CRM](/docs/crm-integration).
 
 ## Templates
 

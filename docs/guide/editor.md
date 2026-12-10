@@ -56,6 +56,8 @@ Type `{{` in any field to insert a merge tag, choose a contact in **Preview as**
 
 See [Brand kit](/docs/brand-kit).
 
+`send-url="/api/v1/sends"` adds **Send test** (the `test-sent` event fires after each), and `inbox-url="/api/v1/inbox-previews"` adds **Inboxes**, the email as each mail app shows it. Both send the contact being previewed. See [Send from your CRM](/docs/crm-integration).
+
 ## Templates
 
 The **Templates** tab has 37 ready-made emails in 16 categories (onboarding, newsletter, promotion, transactional, lifecycle, events, e-commerce, SaaS, education, food and drink, travel, real estate, health, non-profit, seasonal and internal), with category filters and your own saved templates. Applying one replaces the blocks; Undo brings yours back.

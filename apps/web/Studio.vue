@@ -40,6 +40,8 @@ const studio = props.page === 'editor' ? useStudio() : undefined;
                 preview-url="/api/v1/previews"
                 templates-url="/api/v1/templates"
                 brand-url="/api/v1/brand"
+                send-url="/api/v1/sends"
+                inbox-url="/api/v1/inbox-previews"
                 :theme="siteTheme"
                 document-settings=""
             />

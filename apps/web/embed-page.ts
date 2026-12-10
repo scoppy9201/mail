@@ -15,6 +15,13 @@ if (params.get('templates') === 'server') {
     editor.setAttribute('templates-url', '/api/v1/templates');
     editor.setAttribute('brand-url', '/api/v1/brand');
 }
+// ?send=1 and ?inbox=1 add the "Send test" and "Inboxes" buttons (they need the send and render scopes).
+if (params.get('send') === '1') {
+    editor.setAttribute('send-url', '/api/v1/sends');
+}
+if (params.get('inbox') === '1') {
+    editor.setAttribute('inbox-url', '/api/v1/inbox-previews');
+}
 for (const [param, attribute] of [['device', 'initial-device'], ['tab', 'initial-tab'], ['templates-key', 'templates-key'], ['theme', 'theme']]) {
     const value = params.get(param);
     if (value) {
