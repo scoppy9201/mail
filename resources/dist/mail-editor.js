@@ -2081,11 +2081,21 @@ function headers() {
     };
 }
 
+/**
+ * The headers plus `Authorization: Bearer` from the `api-key` attribute, for a server with API keys. Only give the editor
+ * a key with the scopes its users may have: anyone with the page can read it.
+ */
+function authHeaders(element) {
+    const key = element.getAttribute('api-key');
+
+    return { ...headers(), ...(key ? { Authorization: `Bearer ${key}` } : {}) };
+}
+
 function fetchAdapter(element) {
 
     return {
         async loadSchema() {
-            const response = await fetch(element.getAttribute('schema-url'), { headers: headers(), credentials: 'same-origin' });
+            const response = await fetch(element.getAttribute('schema-url'), { headers: authHeaders(element), credentials: 'same-origin' });
 
             if (!response.ok) {
                 throw new Error(`The schema could not be loaded (${response.status}).`);
@@ -2094,7 +2104,7 @@ function fetchAdapter(element) {
             return response.json();
         },
         async preview(documentData, { signal } = {}) {
-            const response = await fetch(element.getAttribute('preview-url'), { method: 'POST', headers: headers(), credentials: 'same-origin', body: JSON.stringify(documentData), signal });
+            const response = await fetch(element.getAttribute('preview-url'), { method: 'POST', headers: authHeaders(element), credentials: 'same-origin', body: JSON.stringify(documentData), signal });
 
             if (!response.ok) {
                 throw new Error(`The preview could not be rendered (${response.status}).`);
@@ -2313,6 +2323,9 @@ class OmmicomMailEditor extends HTMLElement {
         refs.dark = h('button', { type: 'button', class: 'ome-button ome-seg', 'aria-pressed': 'false', title: 'Preview as dark-mode mail apps show it', onclick: () => this.#setDarkPreview(true) }, '☾', h('span', { class: 'ome-button-text' }, ' Dark'));
         refs.keys = h('button', { type: 'button', class: 'ome-button ome-button-icon', title: 'Keyboard shortcuts (?)', 'aria-label': 'Keyboard shortcuts', onclick: () => this.#openShortcuts() }, '⌨');
         refs.shortcuts = h('dialog', { class: 'ome-shortcuts', 'aria-labelledby': 'ome-shortcuts-title' });
+        refs.inbox = h('button', { type: 'button', class: 'ome-button', title: 'See the email in Apple Mail, Gmail, Outlook and on a phone', hidden: true, onclick: () => this.#openInbox() }, '▦', h('span', { class: 'ome-button-text' }, ' Inboxes'));
+        refs.send = h('button', { type: 'button', class: 'ome-button', title: 'Send a test email', hidden: true, onclick: () => this.#openSend() }, '✉', h('span', { class: 'ome-button-text' }, ' Send test'));
+        refs.dialog = h('dialog', { class: 'ome-shortcuts ome-dialog', 'aria-labelledby': 'ome-dialog-title' });
         refs.previewAs = h('select', { class: 'ome-input ome-preview-as', 'aria-label': 'Preview as', title: 'Preview the email as one of your contacts', onchange: (event) => this.#setPreviewAs(event.target.value) });
         refs.missing = h('p', { class: 'ome-missing', role: 'status', hidden: true });
         refs.picker = h('ul', { class: 'ome-picker', role: 'listbox', 'aria-label': 'Merge tags', hidden: true });
@@ -2356,7 +2369,7 @@ class OmmicomMailEditor extends HTMLElement {
                 h('div', { class: 'ome-bar-center' },
                     h('div', { class: 'ome-segmented', role: 'group', 'aria-label': 'Preview size' }, refs.desktop, refs.mobile),
                     h('div', { class: 'ome-segmented', role: 'group', 'aria-label': 'Colour scheme' }, refs.light, refs.dark)),
-                h('div', { class: 'ome-bar-end' }, refs.status, refs.previewAs, refs.count, refs.keys),
+                h('div', { class: 'ome-bar-end' }, refs.status, refs.previewAs, refs.count, refs.inbox, refs.send, refs.keys),
             ),
             h(
                 'div',
@@ -2368,6 +2381,7 @@ class OmmicomMailEditor extends HTMLElement {
             refs.live,
             refs.picker,
             refs.shortcuts,
+            refs.dialog,
         );
 
         // The browser's own change and input events from the editor's fields stay inside it. A host's form must not take
@@ -2384,6 +2398,8 @@ class OmmicomMailEditor extends HTMLElement {
         refs.root = root;
         this.#built = true;
         this.#applyTheme();
+        refs.send.hidden = !this.getAttribute('send-url');
+        refs.inbox.hidden = !this.getAttribute('inbox-url');
         this.#wirePicker(refs.panel);
 
         if (this.hasAttribute('name')) {
@@ -2945,7 +2961,7 @@ class OmmicomMailEditor extends HTMLElement {
     #store() {
         const url = this.getAttribute('templates-url');
 
-        this.#templateStore ??= this.#adapter?.templates ?? (url ? restStore(url, headers) : localStore(this.getAttribute('templates-key') ?? undefined));
+        this.#templateStore ??= this.#adapter?.templates ?? (url ? restStore(url, () => authHeaders(this)) : localStore(this.getAttribute('templates-key') ?? undefined));
 
         return this.#templateStore;
     }
@@ -3667,7 +3683,7 @@ class OmmicomMailEditor extends HTMLElement {
     async #loadBrand() {
         const url = this.getAttribute('brand-url');
 
-        this.#brandStore = url ? restBrand(url, headers) : localBrand(this.getAttribute('brand-key') ?? 'ommicom-mail:brand');
+        this.#brandStore = url ? restBrand(url, () => authHeaders(this)) : localBrand(this.getAttribute('brand-key') ?? 'ommicom-mail:brand');
 
         try {
             const brand = await this.#brandStore.load();
@@ -3824,6 +3840,109 @@ class OmmicomMailEditor extends HTMLElement {
             style.id = 'ome-dark-preview';
             style.textContent = 'html{filter:invert(1) hue-rotate(180deg);background:#fff}img,picture,video,[style*="background-image"]{filter:invert(1) hue-rotate(180deg)}';
             doc.head.append(style);
+        }
+    }
+
+    /** The document as the server should render it: with the previewed contact and the brand, like the preview. */
+    #outboundDocument() {
+        const context = this.previewContext;
+        const brand = this.#brand && (this.#brandStore?.remote || !isEmptyBrand(this.#brand)) ? { brand: this.#brand } : {};
+
+        return { document: toDocument(this.#slots, this.#base), context, brand };
+    }
+
+    async #post(url, body) {
+        const response = await fetch(url, { method: 'POST', headers: authHeaders(this), credentials: 'same-origin', body: JSON.stringify(body) });
+        const payload = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(payload.message ?? `The request failed (${response.status}).`);
+        }
+
+        return payload;
+    }
+
+    #showDialog(title, ...content) {
+        const dialog = this.#refs.dialog;
+
+        clear(dialog);
+        dialog.append(
+            h('div', { class: 'ome-dialog-head' },
+                h('h2', { id: 'ome-dialog-title' }, title),
+                h('button', { type: 'button', class: 'ome-icon-button', 'aria-label': 'Close', onclick: () => dialog.close() }, '×')),
+            ...content,
+        );
+        if (!dialog.open) {
+            dialog.showModal?.();
+        }
+
+        return dialog;
+    }
+
+    #openSend() {
+        const url = this.getAttribute('send-url');
+        const { document, context, brand } = this.#outboundDocument();
+        const saved = localStorage.getItem('ommicom-mail:test-to') ?? '';
+        const input = h('input', { class: 'ome-input', type: 'text', value: saved, placeholder: 'you@example.com, colleague@example.com', autocomplete: 'email', 'aria-label': 'Send to' });
+        const status = h('p', { class: 'ome-help', role: 'status' });
+        const button = h('button', { type: 'submit', class: 'ome-button ome-brand-save' }, 'Send');
+        const form = h('form', { class: 'ome-send-form', onsubmit: async (event) => {
+            event.preventDefault();
+            const to = input.value.split(/[\s,;]+/).map((a) => a.trim()).filter(Boolean);
+
+            if (to.length === 0 || to.length > 5 || to.some((a) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a))) {
+                status.textContent = 'Enter one to five email addresses.';
+
+                return;
+            }
+
+            button.disabled = true;
+            status.textContent = 'Sending…';
+
+            try {
+                const { data } = await this.#post(url, { to, document, ...(context ? { context } : {}), ...brand });
+
+                localStorage.setItem('ommicom-mail:test-to', to.join(', '));
+                status.textContent = data.transport === 'outbox'
+                    ? `Saved to the outbox as ${data.file}: open it with any mail app. Set OMMICOM_MAIL_TRANSPORT to send for real.`
+                    : `Sent to ${to.join(', ')} through ${data.transport}.`;
+                this.#announce('Test email sent.');
+                this.dispatchEvent(new CustomEvent('test-sent', { detail: { to, result: data } }));
+            } catch (error) {
+                status.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        } }, h('label', { class: 'ome-document-field' }, 'Send to (up to 5)', input), h('div', { class: 'ome-brand-actions' }, button));
+
+        this.#showDialog('Send a test email',
+            h('p', { class: 'ome-help' }, context ? 'The email is sent as the contact you are previewing, with “[Test]” before the subject.' : 'The email is sent as it is, with “[Test]” before the subject. Choose a contact in Preview as to fill in merge tags.'),
+            form, status);
+        input.focus();
+    }
+
+    async #openInbox() {
+        const url = this.getAttribute('inbox-url');
+        const { document, context, brand } = this.#outboundDocument();
+        const grid = h('div', { class: 'ome-inbox-grid' }, h('p', { class: 'ome-help' }, 'Rendering…'));
+
+        this.#showDialog('Inbox previews', h('p', { class: 'ome-help' }, 'How each mail app shows this email, worked out on your server from what each app supports. Close to the real thing, not a screenshot.'), grid);
+
+        try {
+            const { data } = await this.#post(url, { ...document, ...(context ? { context } : {}), ...brand });
+
+            clear(grid);
+            for (const client of data) {
+                const frame = h('iframe', { class: 'ome-inbox-frame', title: client.name, sandbox: '', scrolling: 'no', style: `width:${client.width}px`, srcdoc: client.html });
+
+                grid.append(h('figure', { class: 'ome-inbox-card' },
+                    h('figcaption', {}, h('strong', {}, client.name), h('span', { class: 'ome-count' }, client.engine)),
+                    h('div', { class: 'ome-inbox-viewport' }, frame),
+                    h('ul', { class: 'ome-inbox-notes' }, ...client.notes.map((note) => h('li', {}, note)))));
+            }
+        } catch (error) {
+            clear(grid);
+            grid.append(h('p', { class: 'ome-error' }, error.message));
         }
     }
 

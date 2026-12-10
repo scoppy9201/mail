@@ -1684,3 +1684,83 @@ ommicom-mail-editor.is-dragging .ome {
     font-size: 11px;
     padding: 1px 6px;
 }
+
+/* Send test and inbox previews */
+
+.ome-dialog {
+    max-width: min(560px, calc(100vw - 32px));
+    width: 100%;
+}
+
+.ome-dialog:has(.ome-inbox-grid) {
+    max-width: min(1480px, calc(100vw - 32px));
+}
+
+.ome-dialog-head {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.ome-dialog-head h2 {
+    margin: 0;
+}
+
+.ome-send-form .ome-brand-actions {
+    padding: 8px 0 0;
+}
+
+.ome-inbox-grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    margin-top: 12px;
+    max-height: calc(100vh - 180px);
+    overflow: auto;
+}
+
+.ome-inbox-card {
+    border: 1px solid var(--ome-line);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    overflow: hidden;
+}
+
+.ome-inbox-card figcaption {
+    align-items: center;
+    background: var(--ome-subtle);
+    border-bottom: 1px solid var(--ome-line);
+    display: flex;
+    font-size: 12px;
+    justify-content: space-between;
+    padding: 8px 12px;
+}
+
+/* Each client is drawn at its real width, then scaled down to fit the card. */
+.ome-inbox-viewport {
+    background: #fff;
+    height: 420px;
+    overflow: hidden auto;
+    position: relative;
+}
+
+.ome-inbox-frame {
+    border: 0;
+    height: 2400px;
+    margin-bottom: -1200px;
+    left: 0;
+    position: absolute;
+    top: 0;
+    transform: scale(0.5);
+    transform-origin: 0 0;
+}
+
+.ome-inbox-notes {
+    color: var(--ome-muted);
+    font-size: 11px;
+    margin: 0;
+    padding: 8px 12px 10px 26px;
+}
